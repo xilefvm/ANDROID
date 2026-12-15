@@ -1,0 +1,313 @@
+package app.kylqex
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.material.icons.outlined.Speed
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Verified
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+
+/** Cabecera de las pantallas secundarias: volver, título grande y una acción opcional. */
+@Composable
+fun ScreenHeader(title: String, vm: AppViewModel, subtitle: String? = null, action: @Composable () -> Unit = {}) =
+    Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        if (vm.screen == Screen.ASSISTANTS) IconButton(onClick = { vm.screen = Screen.CHAT }) {
+            Icon(Icons.AutoMirrored.Outlined.ArrowBack, ui(R.string.back))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(title, style = MaterialTheme.typography.displaySmall)
+            subtitle?.let { Text(it, color = Muted, style = MaterialTheme.typography.bodySmall) }
+        }
+        action()
+    }
+
+/** Etiqueta pequeña. Con [on] queda iluminada (filtro activo). */
+@Composable
+fun Chip(text: String, on: Boolean = false, color: Color = Muted, onClick: (() -> Unit)? = null) = Text(
+    text, style = MaterialTheme.typography.labelMedium, color = if (on) Night else color, maxLines = 1,
+    modifier = Modifier.clip(RoundedCornerShape(12.dp)).panel(RoundedCornerShape(12.dp), if (on) Amber else Surface)
+        .then(if (onClick != null) Modifier.selectable(on, role = Role.RadioButton, onClick = onClick) else Modifier)
+        .padding(horizontal = 13.dp, vertical = if (onClick != null) 12.dp else 7.dp),
+)
+
+private enum class CapFilter(val label: Int, val test: (AiModel) -> Boolean) {
+    ALL(R.string.filter_all, { true }),
+    INSTALLED(R.string.filter_installed, { true }),
+    VISION(R.string.filter_vision, { it.vision }),
+    AUDIO(R.string.filter_audio, { it.audio }),
+    PHONE(R.string.filter_phone, { it.tools }),
+    THINK(R.string.filter_think, { it.thinking }),
+    LIGHT(R.string.filter_light, { it.bytes < 1e9 }),
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ModelsScreen(vm: AppViewModel) = Column(Modifier.fillMaxSize()) {
+    ScreenHeader(ui(R.string.models), vm, ui(R.string.catalog_subtitle)) {
+        if (vm.refreshingCatalog) CircularProgressIndicator(Modifier.padding(12.dp).size(22.dp), color = Amber, strokeWidth = 2.dp)
+        else IconButton(onClick = { vm.refreshCatalog(force = true) }) { Icon(Icons.Outlined.Refresh, ui(R.string.catalog_refresh)) }
+    }
+    var filter by rememberSaveable { mutableStateOf(CapFilter.ALL) }
+    val models = if (filter == CapFilter.INSTALLED) vm.installedModels else vm.visibleModels.filter(filter.test)
+    val showArt = vm.artSupported && (filter == CapFilter.ALL || filter == CapFilter.INSTALLED && vm.artInstalled)
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        CapFilter.entries.forEach { f -> Chip(ui(f.label), on = filter == f) { filter = f } }
+    }
+    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.navigationBarsPadding()) {
+        item(key = "phone") {
+            Row(Modifier.fillMaxWidth().panel().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                IconTile(Icons.Outlined.Speed, tint = Moon)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(ui(R.string.device), style = MaterialTheme.typography.titleSmall, color = Ink)
+                    val locale = AppLanguage.current(androidx.compose.ui.platform.LocalContext.current).locale
+                    Text(ui(R.string.device_ram, "%.1f".format(locale, vm.ramGb)), style = MaterialTheme.typography.labelMedium, color = Moon)
+                    Text(ui(R.string.device_free, vm.chip, "%.0f".format(locale, vm.freeGb)), style = MaterialTheme.typography.bodySmall, color = Muted)
+                }
+            }
+        }
+        items(models, key = { it.id }, contentType = { "model" }) { m -> ModelCard(vm, m) }
+        if (showArt) item(key = "art") { ArtCard(vm) }
+        if (models.isEmpty() && !showArt) item {
+            Column(Modifier.fillMaxWidth().panel().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                IconTile(Icons.Outlined.Memory)
+                Text(if (vm.refreshingCatalog) ui(R.string.loading_catalog) else ui(R.string.empty_catalog), color = Muted)
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ModelCard(vm: AppViewModel, m: AiModel) {
+    val ready = vm.ready[m.id] == true
+    val active = vm.activeModelId == m.id && ready
+    val p = vm.progress[m.id]
+    Column(Modifier.fillMaxWidth().panel(color = if (active) Raised else Surface).padding(15.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+            IconTile(Icons.Outlined.Memory, tint = if (active) Moon else Amber)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(m.name, style = MaterialTheme.typography.titleMedium)
+                if (!ready && m.id == vm.recommended?.id) Text(ui(R.string.recommended), color = Moon, style = MaterialTheme.typography.labelMedium)
+            }
+            if (ready) Text(m.sizeLabel, style = MaterialTheme.typography.labelMedium, color = Muted)
+        }
+        Text(m.localizedDescription(), style = MaterialTheme.typography.bodyMedium, color = Muted, modifier = Modifier.padding(top = 10.dp))
+        Spacer(Modifier.height(14.dp))
+        when {
+            p != null -> {
+                LinearProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape), color = Amber, trackColor = Raised)
+                Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(ui(R.string.download_progress, (p * 100).toInt()), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                    TextButton(onClick = { vm.cancelDownload(m) }) { Text(ui(R.string.cancel)) }
+                }
+            }
+            vm.checkingModel(m.id) -> Row(verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(Modifier.size(18.dp), color = Amber, strokeWidth = 2.dp)
+                Text(ui(R.string.verify_file), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 10.dp))
+            }
+            ready -> androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
+                itemVerticalAlignment = Alignment.CenterVertically) {
+                if (active) Text(ui(R.string.in_use), color = Moon, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(end = 8.dp))
+                else GlowButton(ui(R.string.use)) { vm.selectModel(m) }
+                if (vm.updates[m.id] == true) TextButton(onClick = { vm.updateModel(m) }) { Text(ui(R.string.update)) }
+                TextButton(onClick = { vm.deleteModel(m) }) { Text(ui(R.string.delete), color = Muted) }
+            }
+            else -> GlowButton(ui(R.string.download, m.sizeLabel), Modifier.fillMaxWidth()) { vm.download(m) }
+        }
+    }
+}
+
+@Composable
+private fun ArtCard(vm: AppViewModel) {
+    val m = IMAGE_MODEL
+    val p = vm.progress[m.id]
+    Column(Modifier.fillMaxWidth().panel().padding(15.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+            IconTile(Icons.Outlined.AutoAwesome, tint = Moon)
+            Text(m.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            if (vm.artInstalled) Text(m.sizeLabel, style = MaterialTheme.typography.labelMedium, color = Muted)
+        }
+        Text(m.localizedDescription(), style = MaterialTheme.typography.bodyMedium, color = Muted, modifier = Modifier.padding(top = 8.dp))
+        Spacer(Modifier.height(14.dp))
+        when {
+            vm.artInstalled -> Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(ui(R.string.installed), color = Amber, modifier = Modifier.weight(1f))
+                TextButton(onClick = vm::deleteArt) { Text(ui(R.string.delete), color = Muted) }
+            }
+            vm.artInstalling || m.id in vm.verifying -> {
+                LinearProgressIndicator(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape), color = Amber, trackColor = Raised)
+                Text(ui(R.string.installing), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+            }
+            p != null -> {
+                LinearProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape), color = Amber, trackColor = Raised)
+                Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(ui(R.string.download_progress, (p * 100).toInt()), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                    TextButton(onClick = { vm.cancelDownload(m) }) { Text(ui(R.string.cancel)) }
+                }
+            }
+            else -> GlowButton(ui(R.string.download, m.sizeLabel), Modifier.fillMaxWidth()) { vm.download(m) }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun AssistantsScreen(vm: AppViewModel) {
+    var creating by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf<Assistant?>(null) }
+    Column(Modifier.fillMaxSize()) {
+        ScreenHeader(ui(R.string.assistants), vm, ui(R.string.assistants_subtitle))
+        LazyVerticalGrid(GridCells.Adaptive(160.dp), contentPadding = PaddingValues(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.navigationBarsPadding()) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                GlowButton(ui(R.string.create_assistant), Modifier.fillMaxWidth()) { creating = true }
+            }
+            items(vm.assistants, key = { it.id }) { a ->
+                val selected = a.id == vm.currentAssistant.id
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(19.dp))
+                    .panel(RoundedCornerShape(19.dp), if (selected) Raised else Surface)
+                    .clickable(role = Role.Button) { vm.newChat(a) }.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(a.emoji, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                        if (a.custom) IconButton(onClick = { deleting = a }) {
+                            Icon(Icons.Outlined.DeleteOutline, ui(R.string.delete_named, a.displayName()), tint = Muted)
+                        }
+                    }
+                    Text(a.displayName(), style = MaterialTheme.typography.titleMedium, color = if (selected) Moon else Ink)
+                    Text(a.localizedPurpose(), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.bodySmall, color = Muted)
+                }
+            }
+        }
+    }
+    if (creating) CreateAssistant(onDismiss = { creating = false }) { e, n, p -> vm.addAssistant(e, n, p); creating = false }
+    deleting?.let { a ->
+        AlertDialog(onDismissRequest = { deleting = null }, containerColor = Surface,
+            title = { Text(ui(R.string.delete_named, a.displayName())) },
+            confirmButton = { TextButton(onClick = { vm.deleteAssistant(a); deleting = null }) { Text(ui(R.string.delete)) } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(ui(R.string.cancel)) } })
+    }
+}
+
+@Composable
+private fun Assistant.localizedPurpose() = if (custom) prompt else ui(when (id) {
+    "writer" -> R.string.purpose_writer
+    "translator" -> R.string.purpose_translator
+    "coder" -> R.string.purpose_coder
+    "tutor" -> R.string.purpose_tutor
+    "summary" -> R.string.purpose_summary
+    "ideas" -> R.string.purpose_ideas
+    "prompter" -> R.string.purpose_prompter
+    "coach" -> R.string.purpose_coach
+    else -> R.string.purpose_general
+})
+
+@Composable
+private fun CreateAssistant(onDismiss: () -> Unit, onCreate: (String, String, String) -> Unit) {
+    var emoji by remember { mutableStateOf("🤖") }
+    var name by remember { mutableStateOf("") }
+    var prompt by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss, containerColor = Surface,
+        title = { Text(ui(R.string.new_assistant)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(emoji, { emoji = it.take(4) }, label = { Text("Emoji") }, singleLine = true)
+                OutlinedTextField(name, { name = it.take(30) }, label = { Text(ui(R.string.name)) }, singleLine = true)
+                OutlinedTextField(prompt, { prompt = it }, label = { Text(ui(R.string.assistant_behavior)) }, minLines = 4)
+            }
+        },
+        confirmButton = { TextButton(enabled = name.isNotBlank() && prompt.isNotBlank(), onClick = { onCreate(emoji, name, prompt) }) { Text(ui(R.string.create)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(ui(R.string.cancel)) } },
+    )
+}
+
+/** Primer arranque: qué es Kylqex, por qué es privado y qué perfil usar. */
+@Composable
+fun Onboarding(vm: AppViewModel) = Column(
+    Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 20.dp),
+) {
+    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { KylqexCore(232.dp, energy = 0.15f) }
+        Text(ui(R.string.app_name), style = MaterialTheme.typography.displayMedium)
+        Text(ui(R.string.onboarding_title).replace('\n', ' '), style = MaterialTheme.typography.headlineSmall, color = Amber)
+        listOf(
+            Icons.Outlined.Lock to ui(R.string.onboarding_privacy),
+            Icons.Outlined.Memory to ui(R.string.onboarding_models),
+            Icons.Outlined.PhoneAndroid to ui(R.string.onboarding_phone),
+        ).forEach { (icon, label) ->
+            Row(Modifier.fillMaxWidth().panel().padding(10.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                IconTile(icon)
+                Text(label, color = Muted, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        Text(ui(R.string.onboarding_profile), style = MaterialTheme.typography.titleMedium)
+        ProfileSwitch(vm)
+    }
+    GlowButton(ui(R.string.start), Modifier.fillMaxWidth().padding(vertical = 10.dp)) { vm.finishOnboarding(); vm.screen = Screen.MODELS }
+}
