@@ -8,6 +8,24 @@ import kotlinx.serialization.json.Json
 import java.io.File
 
 @Serializable
+enum class ReplyStage {
+    PREPARE, INSTALLING, ANSWERING, DOWNLOAD_FAILED, MODEL_FAILED, RESPONSE_FAILED, ATTACHMENT_MISSING, INTERRUPTED
+}
+
+@Serializable
+data class ReplyRequest(val stage: ReplyStage, val modelId: String? = null)
+
+internal fun ReplyRequest.afterModelCheck(present: Boolean, usable: Boolean, compatible: Boolean, busy: Boolean): ReplyStage =
+    when {
+        stage != ReplyStage.INSTALLING -> stage
+        !present -> ReplyStage.DOWNLOAD_FAILED
+        !compatible -> ReplyStage.MODEL_FAILED
+        usable -> ReplyStage.ANSWERING
+        busy -> ReplyStage.INSTALLING
+        else -> ReplyStage.DOWNLOAD_FAILED
+    }
+
+@Serializable
 data class Msg(
     val user: Boolean,
     val text: String,
@@ -21,7 +39,10 @@ data class Msg(
     val audio: String? = null,
     /** Tarjetas de acción preparadas por el asistente (llamar, WhatsApp, calendario…). */
     val actions: List<PhoneAction> = emptyList(),
+    val request: ReplyRequest? = null,
 )
+
+internal fun List<Msg>.lastQuestionIndex(): Int = indexOfLast { it.user && !it.art && it.doc == null }
 
 @Serializable
 data class Chat(val id: String, val assistantId: String, val title: String, val updated: Long, val messages: List<Msg>)

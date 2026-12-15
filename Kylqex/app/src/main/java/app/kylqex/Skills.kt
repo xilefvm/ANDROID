@@ -64,7 +64,7 @@ val SKILLS = listOf(
         "Respondes preguntas sobre documentos del usuario con precisión, indicando de qué parte del documento sale cada dato. Si algo no aparece en el documento, dilo en vez de suponerlo.",
         "Resume el documento en 5 puntos clave", SkillInput.DOC),
     Skill("translate", "🌍", "Traducir", "Natural, no literal", "Aprender",
-        "Traduces de forma natural conservando el tono. Si no se indica idioma destino: español→inglés y cualquier otro→español. Devuelve solo la traducción.",
+        "$TRANSLATION_INSTRUCTIONS Si falta el idioma de destino o el texto de origen, pregunta por ese dato.",
         "Traduce al inglés:\n"),
     Skill("plan", "📅", "Planificar mi día", "Agenda, alarmas y recordatorios", PHONE,
         "Organizas el día del usuario en una tabla con hora y tarea. Si pide alarmas, temporizadores o eventos, usa las herramientas del teléfono. Consulta la fecha y hora actuales con la herramienta antes de planificar.",

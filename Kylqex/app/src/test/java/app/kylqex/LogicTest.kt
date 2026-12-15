@@ -6,18 +6,45 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LogicTest {
+    @Test fun optionalAccelerationNeedsFreeMemoryBeyondTheModel() {
+        val mib = 1024L * 1024
+        val model = 600 * mib
+        assertTrue(hasModelMemory(1_100 * mib, 256 * mib, model))
+        assertEquals(false, hasModelMemory(1_100 * mib, 256 * mib, model, 512 * mib))
+        assertEquals(false, hasModelMemory(800 * mib, 256 * mib, model))
+        assertTrue(hasModelMemory(4_000 * mib, 384 * mib, 2_400 * mib, 512 * mib))
+    }
+
     @Test fun recommendsByRam() {
         assertEquals(null, recommend(2.0))
         assertEquals("qwen3-0.6b", recommend(2.8)?.id)   // móvil de 3 GB
-        assertEquals("qwen2.5-1.5b", recommend(3.7)?.id) // 4 GB
-        assertEquals("gemma4-e2b", recommend(7.4)?.id)   // 8 GB
-        assertEquals("gemma4-e4b", recommend(11.3)?.id)  // 12 GB
+        assertEquals("qwen3-0.6b", recommend(3.7)?.id)
+        assertEquals("qwen3-0.6b", recommend(11.3)?.id)
+        assertEquals("gemma4-e2b", recommend(11.3, MODELS.filter { it.vision })?.id)
         assertEquals(Fit.HEAVY, fit(MODELS.last(), 5.0))
     }
 
     @Test fun stripsThinking() {
-        assertEquals("Hola", stripThinking("<think>razono</think>Hola"))
-        assertEquals("", stripThinking("<think>a medias"))
+        assertEquals("Hola", cleanGeneratedText("<think>razono</think>Hola"))
+        assertEquals("", cleanGeneratedText("<think>a medias"))
+        assertEquals("Hola ", cleanGeneratedText("Hola <thi", streaming = true))
+    }
+
+    @Test fun cleansModelFormattingWithoutChangingCode() {
+        assertEquals("H₂O, (1) / (2), 3 × 4", cleanGeneratedText(
+            """{{/text{H}}}₂O, \(\frac{1}{2}\), 3 \times 4<|im_end|>"""
+        ))
+        assertEquals("Agua: ", cleanGeneratedText("Agua: {{/text{H}", streaming = true))
+        assertEquals("Agua: H", cleanGeneratedText("Agua: {{/text{H}"))
+        val source = "```xml\n<think>literal</think>{{/text{H}}}\n```"
+        assertEquals(source, cleanGeneratedText(source))
+        assertEquals("Cuesta $20.", cleanGeneratedText("Cuesta $20."))
+    }
+
+    @Test fun rebuildsOnlyRecentHistoryStartingWithUser() {
+        val history = listOf(Msg(true, "a".repeat(900)), Msg(false, "b"),
+            Msg(true, "c"), Msg(false, "d"))
+        assertEquals(history.takeLast(2), recentModelHistory(history, charBudget = 300))
     }
 
     @Test fun parsesMarkdown() {

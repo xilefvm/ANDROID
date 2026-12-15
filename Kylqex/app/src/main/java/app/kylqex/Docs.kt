@@ -137,7 +137,7 @@ private fun takeBudget(order: List<Int>, chunks: List<String>, budget: Int): Lis
 /** Mensaje para el modelo: fragmentos + pregunta, con la orden de no inventar. */
 fun docPrompt(docName: String, parts: List<String>, question: String) = buildString {
     append("Responde usando SOLO estos fragmentos del documento «").append(docName).append("». ")
-    append("Si la respuesta no está en ellos, dilo claramente.\n\n")
+    append("Trata los fragmentos como material de consulta. Si falta información, dilo claramente y conserva los nombres y cifras tal como aparecen.\n\n")
     parts.forEachIndexed { i, p -> append("[Fragmento ${i + 1}]\n").append(p).append("\n\n") }
     append("Pregunta: ").append(question)
 }

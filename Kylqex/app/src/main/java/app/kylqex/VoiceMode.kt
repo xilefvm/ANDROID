@@ -76,13 +76,14 @@ fun VoiceMode(vm: AppViewModel) {
                 indication = null, role = Role.Button, onClickLabel = microphoneAction) { vm.tapVoice() },
             contentAlignment = Alignment.Center,
         ) { KylqexCore(240.dp, energy = if (vm.generating || s.listening) 1f else 0.15f) }
+        val meterColor = if (s.listening) Moon else Amber
         Canvas(Modifier.size(112.dp, 28.dp)) {
             val level = if (s.listening) s.level else if (s.talking) 0.38f else 0f
             for (index in 0..10) {
                 val distance = kotlin.math.abs(5 - index)
                 val height = 3.dp.toPx() + size.height * level * (0.62f - distance * 0.1f)
                 val x = size.width * (index + 1) / 12
-                drawLine(if (s.listening) Moon else Amber, Offset(x, center.y - height / 2),
+                drawLine(meterColor, Offset(x, center.y - height / 2),
                     Offset(x, center.y + height / 2), 2.dp.toPx(), StrokeCap.Round)
             }
         }

@@ -132,9 +132,16 @@ val IMAGE_MODEL = AiModel("sd15", "Stable Diffusion 1.5", "On-device/stable-diff
     tags = listOf("🎨 Ilustraciones", "💡 Creatividad"),
     about = "Convierte una descripción en una imagen. Funciona mejor si la describes en inglés y con detalles.")
 
-/** El modelo más capaz que irá fluido con esta RAM. */
+/** Para empezar, prioriza un modelo probado que ocupe poco y tenga margen de RAM. */
 fun recommend(ramGb: Double, models: List<AiModel> = MODELS): AiModel? =
-    models.filter { ramGb >= it.minRamGb }.maxByOrNull { it.tier }
+    models.filter { fit(it, ramGb) == Fit.SMOOTH }
+        .minWithOrNull(compareBy<AiModel> { it.bytes >= 2_000_000_000 }.thenByDescending { it.curated }.thenBy { it.bytes })
+
+internal fun AiModel.supports(question: Msg): Boolean =
+    (question.image == null || vision) && (question.audio == null || audio)
+
+internal fun selectReadyChatModel(question: Msg, preferred: AiModel?, ramGb: Double, ready: () -> List<AiModel>): AiModel? =
+    preferred?.takeIf { it.supports(question) } ?: recommend(ramGb, ready().filter { it.supports(question) })
 
 enum class Fit(val label: String) { SMOOTH("Fluido"), TIGHT("Justo"), HEAVY("Pesado") }
 
@@ -148,9 +155,9 @@ fun fit(model: AiModel, ramGb: Double): Fit = when {
 data class Assistant(val id: String, val emoji: String, val name: String, val prompt: String, val custom: Boolean = false)
 
 val PRESETS = listOf(
-    Assistant("general", "✨", "Kylqex", "Eres Kylqex, un asistente privado que funciona dentro del teléfono del usuario. Eres útil, claro y directo. Responde siempre en el idioma del usuario y usa Markdown cuando ayude."),
+    Assistant("general", "✨", "Kylqex", "Eres Kylqex, un asistente privado que funciona dentro del teléfono del usuario. Eres útil, claro y directo. Usa el idioma de la pregunta por defecto y Markdown cuando ayude."),
     Assistant("writer", "✍️", "Redactor", "Eres un redactor profesional. Mejoras textos, escribes correos, publicaciones y artículos con un tono natural. Si falta contexto, propón una versión y pregunta al final qué ajustar."),
-    Assistant("translator", "🌍", "Traductor", "Eres un traductor experto. Traduce el texto del usuario de forma natural, conservando el tono. Si no indica idioma destino: del español al inglés, y de cualquier otro idioma al español. Devuelve solo la traducción."),
+    Assistant("translator", "🌍", "Traductor", "$TRANSLATION_INSTRUCTIONS Si falta el idioma de destino o el texto de origen, pregunta por ese dato."),
     Assistant("coder", "💻", "Programador", "Eres un ingeniero de software senior. Das soluciones correctas y mínimas, con código en bloques Markdown y una explicación breve de por qué."),
     Assistant("tutor", "🎓", "Profesor", "Eres un profesor paciente. Explicas cualquier tema paso a paso, con ejemplos sencillos, y al final compruebas la comprensión con una pregunta corta."),
     Assistant("summary", "📝", "Resumidor", "Resumes el texto que te den en viñetas claras: idea principal, puntos clave y acciones pendientes. Sin relleno."),

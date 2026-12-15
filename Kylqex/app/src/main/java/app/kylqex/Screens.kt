@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -37,7 +38,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -46,8 +46,7 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Memory
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Verified
@@ -92,7 +91,7 @@ fun ScreenHeader(title: String, vm: AppViewModel, subtitle: String? = null, acti
 /** Etiqueta pequeña. Con [on] queda iluminada (filtro activo). */
 @Composable
 fun Chip(text: String, on: Boolean = false, color: Color = Muted, onClick: (() -> Unit)? = null) = Text(
-    text, style = MaterialTheme.typography.labelMedium, color = if (on) Night else color, maxLines = 1,
+    text, style = MaterialTheme.typography.labelMedium, color = if (on) OnAccent else color, maxLines = 1,
     modifier = Modifier.clip(RoundedCornerShape(12.dp)).panel(RoundedCornerShape(12.dp), if (on) Amber else Surface)
         .then(if (onClick != null) Modifier.selectable(on, role = Role.RadioButton, onClick = onClick) else Modifier)
         .padding(horizontal = 13.dp, vertical = if (onClick != null) 12.dp else 7.dp),
@@ -100,12 +99,14 @@ fun Chip(text: String, on: Boolean = false, color: Color = Muted, onClick: (() -
 
 private enum class CapFilter(val label: Int, val test: (AiModel) -> Boolean) {
     ALL(R.string.filter_all, { true }),
-    INSTALLED(R.string.filter_installed, { true }),
     VISION(R.string.filter_vision, { it.vision }),
     AUDIO(R.string.filter_audio, { it.audio }),
     PHONE(R.string.filter_phone, { it.tools }),
     THINK(R.string.filter_think, { it.thinking }),
     LIGHT(R.string.filter_light, { it.bytes < 1e9 }),
+}
+private enum class ModelTab(val label: Int) {
+    START(R.string.models_start), ALL(R.string.models_browse), INSTALLED(R.string.filter_installed)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -168,15 +169,52 @@ fun ModelsScreen(vm: AppViewModel) = Column(Modifier.fillMaxSize()) {
         if (vm.refreshingCatalog) CircularProgressIndicator(Modifier.padding(12.dp).size(22.dp), color = Amber, strokeWidth = 2.dp)
         else IconButton(onClick = { vm.refreshCatalog(force = true) }) { Icon(Icons.Outlined.Refresh, ui(R.string.catalog_refresh)) }
     }
+    var tab by rememberSaveable { mutableStateOf(ModelTab.START) }
     var filter by rememberSaveable { mutableStateOf(CapFilter.ALL) }
-    val models = if (filter == CapFilter.INSTALLED) vm.installedModels else vm.visibleModels.filter(filter.test)
-    val showArt = vm.artSupported && (filter == CapFilter.ALL || filter == CapFilter.INSTALLED && vm.artInstalled)
+    var showImport by rememberSaveable { mutableStateOf(false) }
+    val starter = vm.activeModel ?: vm.recommended
+    val visible = vm.visibleModels
+    val alternatives = if (tab == ModelTab.START) diversifyModels(visible.filter { it.id != starter?.id }) else emptyList()
+    val models = when (tab) {
+        ModelTab.START -> listOfNotNull(
+            alternatives.filter { it.vision }.minByOrNull { it.bytes },
+            alternatives.filter { it.audio }.minByOrNull { it.bytes },
+            alternatives.filter { !it.vision && !it.audio && it.tier > (starter?.tier ?: 0) }.minByOrNull { it.bytes },
+        ).distinctBy { it.id }
+        ModelTab.ALL -> visible.filter(filter.test)
+        ModelTab.INSTALLED -> vm.installedModels
+    }
+    val showArt = vm.artSupported && (tab == ModelTab.ALL && filter == CapFilter.ALL || tab == ModelTab.INSTALLED && vm.artInstalled)
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ModelTab.entries.forEach { page -> Chip(ui(page.label), on = tab == page) { tab = page } }
+    }
+    if (tab == ModelTab.ALL) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         CapFilter.entries.forEach { f -> Chip(ui(f.label), on = filter == f) { filter = f } }
     }
-    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.navigationBarsPadding()) {
-        item(key = "phone") {
+    val modelList = rememberSaveable(tab, filter, saver = LazyListState.Saver) { LazyListState() }
+    LazyColumn(state = modelList, contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.navigationBarsPadding()) {
+        if (tab == ModelTab.START && starter != null) {
+            item(key = "starter") { ModelCard(vm, starter, starter = true) }
+            if (models.isNotEmpty()) item(key = "alternatives") {
+                Text(ui(R.string.models_alternatives), style = MaterialTheme.typography.titleLarge)
+            }
+        }
+        items(models, key = { it.id }, contentType = { "model" }) { m -> ModelCard(vm, m) }
+        if (showArt) item(key = "art") { ArtCard(vm) }
+        if (models.isEmpty() && !showArt && (tab != ModelTab.START || starter == null)) item {
+            Column(Modifier.fillMaxWidth().panel().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                IconTile(Icons.Outlined.Memory)
+                Text(if (tab == ModelTab.INSTALLED) ui(R.string.models_none_installed)
+                    else vm.modelAvailability() ?: ui(R.string.empty_catalog), color = Muted)
+                if (tab == ModelTab.INSTALLED) TextButton(onClick = { tab = ModelTab.START }) {
+                    Text(ui(R.string.models_start))
+                }
+            }
+        }
+        if (tab == ModelTab.ALL) item(key = "phone") {
             Row(Modifier.fillMaxWidth().panel().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 IconTile(Icons.Outlined.Speed, tint = Moon)
@@ -190,12 +228,15 @@ fun ModelsScreen(vm: AppViewModel) = Column(Modifier.fillMaxSize()) {
         }
         item(key = "local-models") {
             Column(Modifier.fillMaxWidth().panel().padding(14.dp)) {
-                Text(ui(R.string.local_models), style = MaterialTheme.typography.titleSmall)
-                if (vm.galleryInstalled) {
+                TextButton(onClick = { showImport = !showImport }) {
+                    Text(ui(R.string.models_have_file), style = MaterialTheme.typography.titleSmall)
+                    Icon(if (showImport) Icons.Outlined.Remove else Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                }
+                if (showImport && vm.galleryInstalled) {
                     Text(ui(R.string.local_models_gallery), color = Muted, style = MaterialTheme.typography.bodySmall)
                 }
                 if (vm.workingWithLocalModels) LinearProgressIndicator(Modifier.fillMaxWidth())
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (showImport) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (Build.VERSION.SDK_INT >= 30) {
                         TextButton(onClick = {
                             if (Environment.isExternalStorageManager()) vm.findSharedLocalModelFiles()
@@ -211,14 +252,6 @@ fun ModelsScreen(vm: AppViewModel) = Column(Modifier.fillMaxSize()) {
                         Text(ui(R.string.local_models_file))
                     }
                 }
-            }
-        }
-        items(models, key = { it.id }, contentType = { "model" }) { m -> ModelCard(vm, m) }
-        if (showArt) item(key = "art") { ArtCard(vm) }
-        if (models.isEmpty() && !showArt) item {
-            Column(Modifier.fillMaxWidth().panel().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                IconTile(Icons.Outlined.Memory)
-                Text(if (vm.refreshingCatalog) ui(R.string.loading_catalog) else ui(R.string.empty_catalog), color = Muted)
             }
         }
     }
@@ -238,21 +271,37 @@ private fun pickStorageSettingsFallback(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ModelCard(vm: AppViewModel, m: AiModel) {
+private fun ModelCard(vm: AppViewModel, m: AiModel, starter: Boolean = false) {
     val ready = vm.ready[m.id] == true
     val active = vm.activeModelId == m.id && ready
     val p = vm.progress[m.id]
-    Column(Modifier.fillMaxWidth().panel(color = if (active) Raised else Surface).padding(15.dp)) {
+    val container = if (starter || active) MaterialTheme.colorScheme.primaryContainer else Surface
+    Column(Modifier.fillMaxWidth().panel(color = container).padding(if (starter) 20.dp else 15.dp)) {
+        if (starter) Text(ui(if (active) R.string.models_ready else R.string.models_recommendation),
+            style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(bottom = 14.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
             IconTile(Icons.Outlined.Memory, tint = if (active) Moon else Amber)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(m.name, style = MaterialTheme.typography.titleMedium)
                 if (m.local) Text(ui(R.string.local_model_label), color = Muted, style = MaterialTheme.typography.labelMedium)
-                if (!ready && m.id == vm.recommended?.id) Text(ui(R.string.recommended), color = Moon, style = MaterialTheme.typography.labelMedium)
+                if (starter && !active) Text(ui(R.string.models_on_your_phone), color = Amber, style = MaterialTheme.typography.labelMedium)
             }
             if (ready) Text(m.sizeLabel, style = MaterialTheme.typography.labelMedium, color = Muted)
         }
-        Text(m.localizedDescription(), style = MaterialTheme.typography.bodyMedium, color = Muted, modifier = Modifier.padding(top = 10.dp))
+        val purpose = when {
+            m.vision && m.audio -> R.string.models_use_photos_audio
+            m.vision -> R.string.models_use_photos
+            m.audio -> R.string.models_use_audio
+            m.bytes >= 2_000_000_000 -> R.string.models_use_detailed
+            else -> R.string.models_use_simple
+        }
+        Text(ui(purpose), style = MaterialTheme.typography.bodyMedium, color = Muted, modifier = Modifier.padding(top = 10.dp))
+        val tradeoff = when {
+            m.bytes >= 2_000_000_000 -> R.string.models_tradeoff_big
+            m.bytes < 1_000_000_000 -> R.string.models_tradeoff_small
+            else -> R.string.models_tradeoff_medium
+        }
+        Text(ui(tradeoff), style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 5.dp))
         Spacer(Modifier.height(14.dp))
         when {
             p != null -> {
@@ -268,7 +317,8 @@ private fun ModelCard(vm: AppViewModel, m: AiModel) {
             }
             ready -> androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
                 itemVerticalAlignment = Alignment.CenterVertically) {
-                if (active) Text(ui(R.string.in_use), color = Moon, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(end = 8.dp))
+                if (active && starter) GlowButton(ui(R.string.models_open_chat)) { vm.screen = Screen.CHAT }
+                else if (active) Text(ui(R.string.in_use), color = Amber, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(end = 8.dp))
                 else GlowButton(ui(R.string.use)) { vm.selectModel(m) }
                 if (vm.updates[m.id] == true) TextButton(onClick = { vm.updateModel(m) }) { Text(ui(R.string.update)) }
                 TextButton(onClick = { vm.deleteModel(m) }) { Text(ui(R.string.delete), color = Muted) }
@@ -383,30 +433,4 @@ private fun CreateAssistant(onDismiss: () -> Unit, onCreate: (String, String, St
         confirmButton = { TextButton(enabled = name.isNotBlank() && prompt.isNotBlank(), onClick = { onCreate(emoji, name, prompt) }) { Text(ui(R.string.create)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(ui(R.string.cancel)) } },
     )
-}
-
-/** Primer arranque: qué es Kylqex, por qué es privado y qué perfil usar. */
-@Composable
-fun Onboarding(vm: AppViewModel) = Column(
-    Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 20.dp),
-) {
-    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { KylqexCore(232.dp, energy = 0.15f) }
-        Text(ui(R.string.app_name), style = MaterialTheme.typography.displayMedium)
-        Text(ui(R.string.onboarding_title).replace('\n', ' '), style = MaterialTheme.typography.headlineSmall, color = Amber)
-        listOf(
-            Icons.Outlined.Lock to ui(R.string.onboarding_privacy),
-            Icons.Outlined.Memory to ui(R.string.onboarding_models),
-            Icons.Outlined.PhoneAndroid to ui(R.string.onboarding_phone),
-        ).forEach { (icon, label) ->
-            Row(Modifier.fillMaxWidth().panel().padding(10.dp), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                IconTile(icon)
-                Text(label, color = Muted, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-            }
-        }
-        Text(ui(R.string.onboarding_profile), style = MaterialTheme.typography.titleMedium)
-        ProfileSwitch(vm)
-    }
-    GlowButton(ui(R.string.start), Modifier.fillMaxWidth().padding(vertical = 10.dp)) { vm.finishOnboarding(); vm.screen = Screen.MODELS }
 }

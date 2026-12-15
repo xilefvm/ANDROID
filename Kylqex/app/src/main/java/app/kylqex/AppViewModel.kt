@@ -4,9 +4,13 @@ import android.app.ActivityManager
 import android.app.Application
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.Environment
+import android.os.SystemClock
 import android.os.storage.StorageManager
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -19,24 +23,32 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
 import kotlin.random.Random
 
 /** La app pinta Markdown sencillo, no LaTeX. */
-const val STYLE_HINT = "\n\nEscribe fórmulas y operaciones en texto normal (por ejemplo 313 / 7 ≈ 44,71), nunca en LaTeX ni con símbolos $."
+const val STYLE_HINT = "\n\nEmpieza por la respuesta y amplía según lo que se pida. En tus explicaciones, escribe las fórmulas en texto normal (H₂O, 313 / 7 ≈ 44,71)."
 
 const val TOOLS_HINT = "\n\nEres también el asistente del móvil. Usa las herramientas cuando el usuario pida: llamar a alguien, " +
     "enviar un WhatsApp, crear un evento o recordatorio, poner una alarma o un temporizador. Consulta la fecha actual antes de " +
     "crear eventos con fechas relativas (mañana, el lunes…) y usa la calculadora para cualquier cuenta. Las acciones no se " +
     "ejecutan solas: aparecen como tarjetas que el usuario toca para confirmar."
 
-enum class Screen { CHAT, MODELS, ASSISTANTS, SKILLS, PROMPTS, SETTINGS }
+enum class Screen { CHAT, MORE, MODELS, ASSISTANTS, SKILLS, PROMPTS, SETTINGS }
+
+private data class ConversationKey(
+    val session: Long, val modelId: String, val hash: String?, val assistant: Assistant,
+    val profile: Profile, val document: String?,
+)
 
 class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     fun text(id: Int, vararg args: Any): String {
@@ -44,6 +56,15 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         return if (args.isEmpty()) context.getString(id) else context.getString(id, *args)
     }
     private val store = Store(app)
+    var themeMode by mutableStateOf(
+        AppThemeMode.entries.firstOrNull { it.name == store.prefs.getString("theme_mode", null) } ?: AppThemeMode.SYSTEM
+    ); private set
+
+    fun selectTheme(mode: AppThemeMode) {
+        themeMode = mode
+        store.prefs.edit().putString("theme_mode", mode.name).apply()
+    }
+
     private val downloads = Downloads(app, store.prefs)
     private val phoneTools = PhoneTools()
     private val llm = Llm(app.cacheDir.path, phoneTools, store.prefs)
@@ -51,6 +72,11 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     val speech = Speech(app) { error = it }
 
     private val activityManager = app.getSystemService(ActivityManager::class.java)
+    private val connectivity = app.getSystemService(ConnectivityManager::class.java)
+    private fun internetAvailable(): Boolean = connectivity?.let { manager ->
+        manager.getNetworkCapabilities(manager.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    } == true
+    var internet by mutableStateOf(internetAvailable()); private set
     val ramGb = ActivityManager.MemoryInfo().also(activityManager::getMemoryInfo).totalMem / 1e9
     val chip: String = if (Build.VERSION.SDK_INT >= 31 && Build.SOC_MODEL != Build.UNKNOWN) Build.SOC_MODEL else Build.HARDWARE
     private val primaryAbi = Build.SUPPORTED_ABIS.firstOrNull()
@@ -101,6 +127,9 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
 
     var chat by mutableStateOf<Chat?>(null); private set
     val messages = mutableStateListOf<Msg>()
+    val pendingQuestion get() = messages.getOrNull(messages.lastQuestionIndex())?.takeIf { it.request != null }
+    val replyRequest get() = pendingQuestion?.request
+    val showReplyControls get() = replyRequest?.stage?.let { it != ReplyStage.ANSWERING } == true
     var streaming by mutableStateOf<String?>(null); private set
     var status by mutableStateOf<String?>(null); private set
     var error by mutableStateOf<String?>(null)
@@ -115,12 +144,9 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     /** Una skill de audio pide empezar a grabar (la UI pide antes el permiso de micrófono). */
     var pendingRecord by mutableStateOf(false)
 
-    /** Primer arranque ya visto. */
-    var onboarded by mutableStateOf(store.prefs.getBoolean("onboarded", false)); private set
-    fun finishOnboarding() { onboarded = true; store.prefs.edit().putBoolean("onboarded", true).apply() }
-
     /** Foto adjunta pendiente de enviar. */
     var attachment by mutableStateOf<String?>(null); private set
+    var readingAttachment by mutableStateOf(false); private set
     /** Nota de voz o audio pendiente de enviar (WAV). */
     var audioAttachment by mutableStateOf<String?>(null); private set
     /** Si está activo, enviar crea una imagen en lugar de responder con texto. */
@@ -128,8 +154,12 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
 
     private var assistant = PRESETS.first()
     private var loadedModelHash: String? = null
+    private val enginePreparation = Mutex()
+    private var preload: Job? = null
+    private var preloadKey: ConversationKey? = null
     val currentAssistant get() = assistant
-    private var conversationFor: String? = null
+    val chatSessionId get() = chatSession
+    private var conversationFor: ConversationKey? = null
     private var generation: Job? = null
     private var chatSession = 0L
     private var painting = false
@@ -137,8 +167,9 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     /** Catálogo vivo de ModelScope (o el integrado hasta la primera descarga). */
     var catalog by mutableStateOf(store.catalog() ?: MODELS); private set
     private val textModels get() = catalog.filter { it.id != IMAGE_MODEL.id }
-    val recommended get() = recommend(ramGb, visibleModels)
+    val recommended get() = recommend(ramGb, eligibleModels)
     var refreshingCatalog by mutableStateOf(false); private set
+    private var catalogUnavailable by mutableStateOf(false)
 
     // ---------- mantenimiento ----------
     private val updater = AppUpdater(app)
@@ -159,6 +190,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
 
     private val probing = androidx.compose.runtime.mutableStateSetOf<String>()
     private val probedHashes = mutableMapOf<String, String>()
+    private val speculativeHashes = mutableMapOf<String, String>()
 
     fun checkingModel(id: String) = id in verifying || id in probing
 
@@ -168,6 +200,8 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
             val c = withContext(Dispatchers.IO) { probeCaps(downloads.file(m).path) }
             if (downloads.installedSha(m) != hash || !downloads.isReady(m)) return@launch
             probedHashes[m.id] = hash
+            if (c?.speculativeDecoding == true) speculativeHashes[m.id] = hash
+            else speculativeHashes.remove(m.id)
             val current = textModels.find { it.id == m.id } ?: return@launch
             if (c == null || !c.chat || !runtimeOk(c.minRuntime)) {
                 markBroken(current)
@@ -222,19 +256,40 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         ?: workshop.skills.find { "skill-" + it.id == id }?.asAssistant()
         ?: SKILLS.find { "skill-" + it.id == id }?.asAssistant()
 
-    private val eligibleModels get() = textModels.filter { m ->
-        m.canList(ramGb, textRuntime, broken(m)) && (ready[m.id] == true || m.id in progress ||
-            m.id in verifying || freeGb * 1e9 >= downloadSpace(m))
+    private val compatibleModels get() = textModels.filter { it.canList(ramGb, textRuntime, broken(it)) }
+
+    private val eligibleModels get(): List<AiModel> {
+        val availableBytes = freeGb * 1e9
+        return compatibleModels.filter { m ->
+            ready[m.id] == true || m.id in progress || m.id in verifying || availableBytes >= downloadSpace(m)
+        }
     }
 
-    val visibleModels get() = textModels.filter { it.local && usable(it) } + diversifyModels(eligibleModels.sortedWith(
+    fun modelAvailability(question: Msg? = null): String? {
+        val candidates = compatibleModels.filter { question == null || it.supports(question) }
+        val space = freeGb * 1e9
+        return when {
+            refreshingCatalog -> text(R.string.loading_catalog)
+            candidates.isNotEmpty() && candidates.none { it.id in progress || space >= downloadSpace(it) } ->
+                text(R.string.chat_need_space, candidates.minOf(::downloadSpace).let(::downloadSize))
+            !internet -> text(R.string.chat_no_connection)
+            catalogUnavailable && candidates.isEmpty() -> text(R.string.chat_catalog_unavailable)
+            candidates.isEmpty() -> text(when {
+                question?.image != null -> R.string.chat_no_photo_model
+                question?.audio != null -> R.string.chat_no_audio_model
+                else -> R.string.chat_no_model
+            })
+            else -> null
+        }
+    }
+
+    val visibleModels get() = (installedModels + eligibleModels).distinctBy { it.id }.sortedWith(
         compareByDescending<AiModel> { it.id == activeModelId }
             .thenByDescending { ready[it.id] == true || progress.containsKey(it.id) || it.id in verifying }
             .thenByDescending { it.curated }.thenByDescending { it.downloads }.thenBy { it.bytes }
-    ))
+    )
 
-    val installedModels get() = (eligibleModels + textModels.filter { it.local })
-        .filter(::usable).sortedByDescending { it.id == activeModelId }
+    val installedModels get() = textModels.filter(::usable).sortedByDescending { it.id == activeModelId }
 
     val hiddenDownloads get(): List<AiModel> {
         val visibleIds = (visibleModels + installedModels).mapTo(mutableSetOf()) { it.id }
@@ -243,11 +298,14 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
 
     /** Descarga el catálogo de ModelScope si tiene más de una semana (o si se pide). */
     fun refreshCatalog(force: Boolean = false) {
+        internet = internetAvailable()
+        if (!internet) return
         if (refreshingCatalog || (!force && catalog.any { it.downloads != null } && store.catalogAge() < 7 * 86_400_000L)) return
         refreshingCatalog = true
         viewModelScope.launch {
             try {
                 val found = refreshModelCatalog()
+                catalogUnavailable = found.isNullOrEmpty()
                 if (found.isNullOrEmpty()) {
                     if (force) error = text(R.string.catalog_failed)
                 } else {
@@ -275,6 +333,9 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         scheduleMaintenance(app)
         viewModelScope.launch {
             while (isActive) {
+                val wasOnline = internet
+                internet = internetAvailable()
+                if (!wasOnline && internet) refreshCatalog()
                 val pending = textModels.filter(downloads::updating)
                 val applied = withContext(Dispatchers.IO) { pending.filter(downloads::applyUpdate) }
                 if (applied.isNotEmpty()) {
@@ -308,7 +369,8 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
             if (ready[it.id] == true && hash != null && probedHashes[it.id] != hash &&
                 it.fitsHardware(ramGb, textRuntime) && !broken(it) && probing.add(it.id)) probe(it, hash)
         }
-        if (activeModel == null && activeModelId !in probing) textModels.filter(::usable).maxByOrNull { it.tier }?.let { selectModel(it) }
+        if (activeModel == null && activeModelId !in probing) recommend(ramGb, textModels.filter(::usable))?.let(::selectModel)
+        continueQueuedReply()
     }
 
     // ---------- modelos ----------
@@ -396,6 +458,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
             }
             catalog = updated
             probedHashes[id] = hash
+            if (caps.speculativeDecoding) speculativeHashes[id] = hash
             refreshModels()
             error = text(R.string.local_model_imported, model.name)
         } finally {
@@ -421,20 +484,35 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
 
     private fun downloadSpace(m: AiModel) = m.bytes * (if (m.id == IMAGE_MODEL.id) 2 else 1) + 300_000_000
 
-    fun download(m: AiModel) {
-        if (m.local) return
-        if (m.id == IMAGE_MODEL.id && !artSupported || m.id != IMAGE_MODEL.id && m !in eligibleModels) return
-        // El zip de imágenes se descomprime al lado: necesita el doble mientras se instala.
+    fun download(m: AiModel): Boolean {
+        if (downloads.activeId(m) != null || m.id in verifying || m.id in probing) return true
+        if (m.local || downloads.isReady(m) ||
+            (m.id == IMAGE_MODEL.id && !artSupported || m.id != IMAGE_MODEL.id && m !in compatibleModels)) return false
         val need = downloadSpace(m)
         val free = app.getExternalFilesDir(null)?.usableSpace ?: 0
-        if (free < need) return run { error = text(R.string.space_needed, need / 1e9, m.name, free / 1e9) }
-        downloads.start(m); progress[m.id] = 0f
+        if (free < need) {
+            error = text(R.string.space_needed, need / 1e9, m.name, free / 1e9)
+            return false
+        }
+        return try {
+            downloads.start(m)
+            progress[m.id] = 0f
+            true
+        } catch (_: Exception) {
+            error = text(R.string.download_failed, m.name)
+            false
+        }
     }
-    fun cancelDownload(m: AiModel) { downloads.cancel(m); progress.remove(m.id) }
+    fun cancelDownload(m: AiModel) {
+        if (downloads.activeId(m) != null) downloads.cancel(m)
+        progress.remove(m.id)
+        if (replyRequest == ReplyRequest(ReplyStage.INSTALLING, m.id)) updateRequest(ReplyStage.INTERRUPTED)
+    }
     fun deleteModel(m: AiModel) {
         if (llm.loadedPath == downloads.file(m).path) return run { error = text(R.string.delete_active) }
         downloads.file(m).delete(); ready[m.id] = false
         probedHashes.remove(m.id)
+        speculativeHashes.remove(m.id)
         if (m.local) {
             catalog = catalog.filterNot { it.id == m.id }
             store.saveCatalog(catalog)
@@ -479,10 +557,21 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     // ---------- adjuntos y voz ----------
     fun attach(uri: Uri) = viewModelScope.launch {
         val session = chatSession
-        val path = runCatching { withContext(Dispatchers.IO) { importImage(app, uri) } }
-            .getOrElse { error = text(R.string.image_open_failed); null }
-        if (session == chatSession) attachment = path else path?.let { File(it).delete() }
-        artMode = false
+        readingAttachment = true
+        try {
+            val path = withContext(Dispatchers.IO) { importImage(app, uri) }
+            if (session == chatSession) {
+                removeAttachment()
+                attachment = path
+                artMode = false
+            } else File(path).delete()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            if (session == chatSession) error = text(R.string.image_open_failed)
+        } finally {
+            if (session == chatSession) readingAttachment = false
+        }
     }
     fun removeAttachment() { attachment?.let { File(it).delete() }; attachment = null }
     fun removeAudio() { audioAttachment?.let { File(it).delete() }; audioAttachment = null }
@@ -505,11 +594,14 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
 
     // ---------- chats ----------
     private fun leaveChat() {
+        if (replyRequest?.stage == ReplyStage.ANSWERING) updateRequest(ReplyStage.INTERRUPTED)
         chatSession++
         stopVoice()
         status = null; streaming = null
         attachment = null; audioAttachment = null
+        readingAttachment = false
         pendingPhotoPick = false; pendingDocPick = false; pendingRecord = false
+        store.prefs.edit().remove("pending_chat").apply()
     }
 
     fun newChat(a: Assistant = assistant) {
@@ -522,8 +614,12 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         leaveChat()
         assistant = assistantFor(c.assistantId) ?: PRESETS.first()
         clearUnavailableSkill()
-        chat = c; messages.clear(); messages.addAll(c.messages); conversationFor = null; draft = ""; artMode = false
+        chat = c; messages.clear()
+        messages.addAll(c.messages.map { m -> if (m.user || m.art) m else m.copy(text = cleanGeneratedText(m.text)) })
+        conversationFor = null; draft = ""; artMode = false
         screen = Screen.CHAT
+        if (replyRequest?.stage == ReplyStage.ANSWERING) updateRequest(ReplyStage.INTERRUPTED)
+        else rememberPendingChat()
     }
 
     fun deleteChat(c: Chat) {
@@ -533,85 +629,279 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     fun send(text: String) {
-        if (text.isBlank() || generating) return
+        if (text.isBlank() || generating || pendingQuestion != null || readingAttachment) return
         speech.stopSpeaking()
         if (artMode) return paint(text.trim())
-        val model = activeModel ?: return run { screen = Screen.MODELS }
-        val modelHash = downloads.installedSha(model)
-        val image = attachment
-        val audio = audioAttachment
-        if (image != null && !model.vision) return run { error = text(R.string.no_model_vision, model.name) }
-        if (audio != null && !model.audio) return run { error = text(R.string.no_model_audio, model.name) }
-        // El modelo de texto no ve las peticiones de imágenes, ni fotos si no tiene visión.
-        val doc = activeDoc
-        // Con documento, menos historial: los fragmentos ocupan buena parte de los 4096 tokens.
-        val history = messages.filter { !it.art && it.doc == null }
-            .map { it.copy(image = it.image.takeIf { model.vision }, audio = it.audio.takeIf { model.audio }) }
-            .let { if (doc != null) it.takeLast(6) else it }
-        messages += Msg(true, text.trim(), image, audio = audio)
+        val question = Msg(true, text.trim(), attachment, audio = audioAttachment)
+        val model = installedFor(question) ?: return
+        messages += question.copy(request = ReplyRequest(ReplyStage.PREPARE))
         attachment = null; audioAttachment = null
+        persist(chat?.id ?: UUID.randomUUID().toString())
+        answerPending(model)
+    }
+
+    val canCompose get() = activeModel != null || artMode && artInstalled
+    val draftCanSend get() = if (artMode) artInstalled else installedFor(Msg(true, "", attachment, audio = audioAttachment)) != null
+    val draftSetupModel get() = setupModel(Msg(true, "", attachment, audio = audioAttachment))
+
+    fun draftModelAvailability() = modelAvailability(Msg(true, "", attachment, audio = audioAttachment))
+
+    fun downloadSize(bytes: Long): String {
+        val useGb = bytes >= 1_000_000_000
+        val locale = AppLanguage.current(app).locale
+        val size = if (useGb) "%.1f".format(locale, bytes / 1e9) else "%.0f".format(locale, bytes / 1e6)
+        return text(if (useGb) R.string.download_size_gb else R.string.download_size_mb, size)
+    }
+
+    private fun installedFor(question: Msg): AiModel? =
+        selectReadyChatModel(question, activeModel, ramGb) { installedModels }
+
+    val queuedModel get() = textModels.find { it.id == replyRequest?.modelId }
+    val canAnswerPending get() = pendingQuestion?.let { installedFor(it) != null } == true
+    val chatSetupModel get() = pendingQuestion?.let(::setupModel)
+
+    private fun setupModel(question: Msg): AiModel? =
+        eligibleModels.filter { it.supports(question) }.let { models ->
+            recommend(ramGb, models.filter { it.id in progress || checkingModel(it.id) }) ?: recommend(ramGb, models)
+        }
+
+    private fun updateRequest(stage: ReplyStage, modelId: String? = replyRequest?.modelId) {
+        val i = messages.lastQuestionIndex()
+        if (i < 0 || messages[i].request == null) return
+        messages[i] = messages[i].copy(request = ReplyRequest(stage, modelId))
+        chat?.id?.let(::persist)
+    }
+
+    fun preparePendingReply(model: AiModel) {
+        val question = pendingQuestion ?: return
+        if (!showReplyControls || replyRequest?.stage == ReplyStage.INSTALLING || generating) return
+        installedFor(question)?.let { answerPending(it); return }
+        if (!model.supports(question)) return
+        val alreadyPreparing = downloads.activeId(model) != null || checkingModel(model.id) || downloads.downloaded(model)
+        if (alreadyPreparing || internetAvailable() && download(model)) {
+            updateRequest(ReplyStage.INSTALLING, model.id)
+            continueQueuedReply()
+        } else {
+            internet = internetAvailable()
+            updateRequest(ReplyStage.DOWNLOAD_FAILED, model.id)
+        }
+    }
+
+    fun stopPreparingReply() {
+        if (replyRequest?.stage != ReplyStage.INSTALLING) return
+        queuedModel?.let(::cancelDownload)
+        if (replyRequest?.stage == ReplyStage.INSTALLING) updateRequest(ReplyStage.INTERRUPTED)
+    }
+
+    private fun continueQueuedReply() {
+        val request = replyRequest ?: return
+        if (generating || request.stage != ReplyStage.INSTALLING) return
+        val question = pendingQuestion ?: return
+        val model = queuedModel
+        val usable = model?.let(::usable) == true
+        val next = request.afterModelCheck(
+            present = model != null,
+            usable = usable,
+            compatible = model != null && !broken(model) && model.fitsHardware(ramGb, textRuntime) &&
+                (!usable || model.supports(question)),
+            busy = model != null && (model.id in progress || checkingModel(model.id) ||
+                downloads.activeId(model) != null || downloads.downloaded(model)),
+        )
+        when (next) {
+            ReplyStage.INSTALLING -> Unit
+            ReplyStage.ANSWERING -> model?.let(::answerPending)
+            else -> updateRequest(next)
+        }
+    }
+
+    fun editPendingReply() {
+        if (!showReplyControls || generating) return
+        val question = pendingQuestion ?: return
+        val i = messages.lastQuestionIndex()
+        removeAttachment()
+        removeAudio()
+        attachment = question.image?.takeIf { File(it).isFile }
+        audioAttachment = question.audio?.takeIf { File(it).isFile }
+        draft = question.text
+        removeAnswerAfter(i)
+        messages.removeAt(i)
+        conversationFor = null
+        chat?.id?.let(::persist)
+    }
+
+    private fun answerPending(model: AiModel) {
+        if (generating) return
+        val question = pendingQuestion ?: return
+        if (!usable(model) || !model.supports(question)) return
+        val id = chat?.id ?: return
+        val index = messages.lastQuestionIndex()
+        if (activeModelId != model.id) selectModel(model)
+        val modelHash = downloads.installedSha(model)
+        val image = question.image?.takeIf { File(it).isFile }
+        val audio = question.audio?.takeIf { File(it).isFile }
+        if (image != question.image || audio != question.audio) {
+            updateRequest(ReplyStage.ATTACHMENT_MISSING)
+            return
+        }
+        val translation = if (image == null && audio == null) parseTranslationRequest(question.text) else null
+        val doc = if (translation == null) messages.subList(0, index).lastOrNull { it.doc != null } else null
+        val key = conversationKey(model, modelHash, doc?.doc)
         phoneTools.drain()
-        val id = chat?.id ?: UUID.randomUUID().toString()
         val session = chatSession
-        persist(id)
         generating = true
+        updateRequest(ReplyStage.ANSWERING, model.id)
+        status = text(R.string.chat_opening)
         generation = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
             val out = StringBuilder()
-            try {
-                loadModel(model, modelHash)
-                if (conversationFor != id) {
-                    status = text(R.string.preparing)
-                    val instructions = systemPrompt(assistant.prompt, profile, model.tools) + "\n\n" + text(R.string.default_reply_language)
-                    llm.newConversation(instructions, history, model.tools)
-                    conversationFor = id
+            val began = SystemClock.elapsedRealtime()
+            val warm = llm.loadedPath == downloads.file(model).path && loadedModelHash == modelHash
+            var failure: ReplyStage? = null
+            var engineReady = false
+            val documentPrompt = doc?.let { document ->
+                async(Dispatchers.IO) {
+                    runCatching { docPrompt(document.text, retrieve(question.text, docChunks(document.doc!!)), question.text) }
                 }
+            }
+            try {
+                val loadedAt = if (translation == null) prepareConversation(model, key, index)
+                    else prepareTranslation(model, modelHash)
+                engineReady = true
                 status = when {
                     image != null -> text(R.string.looking_at_photo)
                     audio != null -> text(R.string.listening_audio)
                     doc != null -> text(R.string.searching_doc, doc.text)
-                    else -> null
+                    else -> text(R.string.chat_writing)
                 }
-                val prompt = if (doc == null) text.trim()
-                    else withContext(Dispatchers.IO) { docPrompt(doc.text, retrieve(text, docChunks(doc.doc!!)), text.trim()) }
+                val prompt = translation?.modelPrompt() ?: documentPrompt?.await()?.getOrThrow() ?: question.text
+                val requestAt = SystemClock.elapsedRealtime()
                 streaming = ""
+                var nextUpdate = 0L
+                var firstChunkAt: Long? = null
+                var firstVisible = true
                 llm.send(prompt, image, audio).collect {
-                    out.append(it); status = null; streaming = stripThinking(out.toString())
-                    if (voiceMode) speech.speakStream(streaming!!, final = false)
+                    if (it.isNotEmpty()) out.append(it)
+                    val now = SystemClock.elapsedRealtime()
+                    if (it.isNotEmpty() && firstChunkAt == null) firstChunkAt = now
+                    if (it.isNotEmpty() && now >= nextUpdate) {
+                        nextUpdate = now + 65
+                        val reply = cleanGeneratedText(out.toString(), streaming = true)
+                        if (reply.isNotBlank()) {
+                            if (firstVisible) {
+                                firstVisible = false
+                                Log.i("KylqexTiming", "backend=${llm.backend} model_bytes=${model.bytes} warm=$warm " +
+                                    "load_ms=${loadedAt - began} prepare_ms=${requestAt - loadedAt} " +
+                                    "first_chunk_ms=${(firstChunkAt ?: now) - requestAt} first_text_ms=${now - began}")
+                                status = text(R.string.chat_writing)
+                            }
+                            streaming = reply
+                            if (voiceMode) speech.speakStream(reply, final = false)
+                        }
+                    }
                 }
             } catch (e: CancellationException) {
+                failure = ReplyStage.INTERRUPTED
                 conversationFor = null
                 withContext(NonCancellable) { runCatching { llm.stop() } }
                 throw e
             } catch (e: Throwable) {
-                error = if (e is IllegalStateException && e.cause != null) e.message
-                    else text(R.string.generation_failed, e.message ?: e.javaClass.simpleName)
-                conversationFor = null // la conversación nativa puede haber quedado inválida
+                failure = if (engineReady) ReplyStage.RESPONSE_FAILED else ReplyStage.MODEL_FAILED
+                conversationFor = null
             } finally {
+                documentPrompt?.cancel()
                 status = null
                 generating = false
-                val reply = stripThinking(out.toString()).trim()
+                val reply = cleanGeneratedText(out.toString()).trim()
                 streaming = null
                 val actions = phoneTools.drain()
                 if (session == chatSession) {
-                    if (reply.isNotEmpty() || actions.isNotEmpty()) { messages += Msg(false, reply, actions = actions); persist(id) }
-                    if (voiceMode) speech.speakStream(reply, final = true) { listenVoice() }
+                    if (failure == null && (reply.isNotEmpty() || actions.isNotEmpty())) {
+                        messages[index] = question.copy(request = null)
+                        messages += Msg(false, reply, actions = actions)
+                        persist(id)
+                        if (voiceMode) speech.speakStream(reply, final = true) { listenVoice() }
+                    } else {
+                        conversationFor = null
+                        speech.stopSpeaking()
+                        if (reply.isNotEmpty()) messages += Msg(false, reply)
+                        updateRequest(failure ?: ReplyStage.RESPONSE_FAILED)
+                        if (voiceMode) voiceMode = false
+                    }
                 }
             }
         }
     }
 
-    private suspend fun loadModel(model: AiModel, hash: String?) {
+    fun prepareChatModel() {
+        val model = activeModel ?: return
+        if (generating) return
+        val key = conversationKey(model, downloads.installedSha(model), activeDoc?.doc)
+        if (conversationFor == key || preloadKey == key && preload?.isActive == true) return
+        preloadKey = key
+        preload = viewModelScope.launch {
+            val memory = ActivityManager.MemoryInfo().also(activityManager::getMemoryInfo)
+            if (!activityManager.isLowRamDevice && !memory.lowMemory &&
+                hasModelMemory(memory.availMem, memory.threshold, model.bytes)) {
+                try {
+                    val end = messages.lastQuestionIndex().takeIf { pendingQuestion != null } ?: messages.size
+                    prepareConversation(model, key, end, background = true)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // Si la carga anticipada falla, el envío normal decide cómo mostrar el error.
+                }
+            }
+        }
+    }
+
+    private fun conversationKey(model: AiModel, hash: String?, doc: String?) =
+        ConversationKey(chatSession, model.id, hash, assistant, profile, doc)
+
+    private suspend fun prepareTranslation(model: AiModel, hash: String?): Long = enginePreparation.withLock {
+        loadModel(model, hash)
+        val loadedAt = SystemClock.elapsedRealtime()
+        conversationFor = null
+        llm.newConversation(TRANSLATION_INSTRUCTIONS, emptyList(), useTools = false, translation = true)
+        loadedAt
+    }
+
+    private suspend fun prepareConversation(model: AiModel, key: ConversationKey, end: Int, background: Boolean = false): Long =
+        enginePreparation.withLock {
+            fun stillCurrent() = screen == Screen.CHAT && !painting && activeModel?.id == model.id &&
+                key == conversationKey(model, downloads.installedSha(model), activeDoc?.doc)
+            if (background && (generating || !stillCurrent())) return@withLock SystemClock.elapsedRealtime()
+            loadModel(model, key.hash, background)
+            val loadedAt = SystemClock.elapsedRealtime()
+            if (conversationFor == key || background && !stillCurrent()) return@withLock loadedAt
+            val withDocument = key.document != null
+            val history = recentModelHistory(messages.take(end).filter { !it.art && it.doc == null }
+                .map { it.copy(image = it.image.takeIf { model.vision }, audio = it.audio.takeIf { model.audio }) }
+                .let { if (withDocument) it.takeLast(6) else it }, charBudget = if (withDocument) 2_500 else 6_000)
+            // Evita procesar fotos o audios por anticipado si aún no se ha enviado ninguna pregunta.
+            if (background && history.any { it.image != null || it.audio != null }) return@withLock loadedAt
+            val instructions = systemPrompt(key.assistant.prompt, key.profile, model.tools) + "\n\n" + text(R.string.default_reply_language)
+            conversationFor = null
+            llm.newConversation(instructions, history, model.tools, prefill = background)
+            // El perfil o el chat pueden cambiar mientras LiteRT procesa el contexto.
+            conversationFor = key.takeIf { !background || stillCurrent() }
+            loadedAt
+        }
+
+    private suspend fun loadModel(model: AiModel, hash: String?, background: Boolean = false) {
         val path = downloads.file(model).path
         if (llm.loadedPath == path && loadedModelHash == hash) return
-        status = text(R.string.loading_model, model.name)
+        if (!background) status = text(R.string.chat_opening)
         imageGen.release()
         try {
             if (llm.loadedPath == path) llm.unload()
-            llm.load(path, model.vision, model.audio, preferGpu = arm64)
+            val memory = ActivityManager.MemoryInfo().also(activityManager::getMemoryInfo)
+            val useSpeculation = !activityManager.isLowRamDevice && !memory.lowMemory &&
+                hasModelMemory(memory.availMem, memory.threshold, model.bytes, extraBytes = 512L * 1024 * 1024)
+            llm.load(path, model.vision, model.audio, preferGpu = arm64,
+                canSpeculate = useSpeculation && hash != null && speculativeHashes[model.id] == hash)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            markBroken(model)
+            if (!background) markBroken(model)
             throw IllegalStateException(text(R.string.model_broken, model.name), e)
         }
         loadedModelHash = hash
@@ -628,6 +918,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun attachDoc(uri: Uri) = viewModelScope.launch {
         val session = chatSession
+        readingAttachment = true
             status = text(R.string.reading_doc)
         try {
             val (path, name) = withContext(Dispatchers.IO) { importDoc(app, uri) }
@@ -641,7 +932,12 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
             throw e
         } catch (e: Throwable) {
             if (session == chatSession) error = if (e is DocException) text(e.label, *e.args) else text(R.string.doc_read_failed)
-        } finally { if (session == chatSession) status = null }
+        } finally {
+            if (session == chatSession) {
+                status = null
+                readingAttachment = false
+            }
+        }
     }
 
     // ---------- modo voz: escuchar → pensar → hablar → escuchar ----------
@@ -650,7 +946,8 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     var heard by mutableStateOf(""); private set
 
     fun startVoice() {
-        if (activeModel == null) return run { screen = Screen.MODELS; error = text(R.string.download_first) }
+        if (pendingQuestion != null || generating) return
+        if (activeModel == null) return
         artMode = false; voiceMode = true; listenVoice()
     }
 
@@ -694,15 +991,25 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
 
     /** Vuelve a pedir la última respuesta (con la misma foto o audio, si los había). */
     fun retry() {
-        if (generating) return
-        val model = activeModel ?: return run { screen = Screen.MODELS }
-        val i = messages.indexOfLast { it.user && it.doc == null && !it.art }.takeIf { it >= 0 } ?: return
-        val u = messages[i]
-        if (u.image != null && !model.vision) return run { error = text(R.string.no_model_vision, model.name) }
-        if (u.audio != null && !model.audio) return run { error = text(R.string.no_model_audio, model.name) }
-        while (messages.size > i) messages.removeAt(messages.lastIndex)
-        attachment = u.image; audioAttachment = u.audio; conversationFor = null
-        send(u.text)
+        if (generating || readingAttachment || replyRequest?.stage == ReplyStage.INSTALLING) return
+        val i = messages.lastQuestionIndex()
+        if (i < 0) return
+        val question = messages[i]
+        if (question.request?.stage == ReplyStage.ATTACHMENT_MISSING) return
+        removeAnswerAfter(i)
+        if (question.request == null) {
+            messages[i] = question.copy(request = ReplyRequest(ReplyStage.PREPARE))
+        }
+        conversationFor = null
+        val installed = installedFor(question)
+        if (installed != null) answerPending(installed)
+        else updateRequest(ReplyStage.PREPARE, null)
+    }
+
+    private fun removeAnswerAfter(index: Int) {
+        for (position in messages.lastIndex downTo (index + 1)) {
+            if (!messages[position].user && !messages[position].art) messages.removeAt(position)
+        }
     }
 
 
@@ -772,12 +1079,14 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         generation = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
             generating = true
             try {
-                loadModel(model, hash)
-                conversationFor = null
-                llm.newConversation(text(R.string.workshop_refine_system), emptyList(), false)
+                enginePreparation.withLock {
+                    loadModel(model, hash)
+                    conversationFor = null
+                    llm.newConversation(text(R.string.workshop_refine_system), emptyList(), false)
+                }
                 val response = StringBuilder()
                 llm.send(source).collect { response.append(it) }
-                val cleaned = stripThinking(response.toString()).trim()
+                val cleaned = cleanGeneratedText(response.toString()).trim()
                 if (cleaned.isEmpty()) {
                     workshopRefinement = WorkshopRefinement(editorId, source, error = text(R.string.workshop_refine_empty))
                 } else workshopRefinement = WorkshopRefinement(editorId, source, cleaned)
@@ -811,7 +1120,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         generation = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
             try {
                 status = text(R.string.prepare_art)
-                llm.unload() // Stable Diffusion necesita la RAM que ocupa el modelo de texto
+                enginePreparation.withLock { llm.unload() }
                 conversationFor = null
                 val bmp = imageGen.generate(prompt, Random.nextInt()) { step -> status = text(R.string.painting, step, ART_STEPS) }
                 val path = withContext(Dispatchers.IO) { saveBitmap(app, bmp) }
@@ -841,10 +1150,21 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     private fun persist(id: String) {
-        val title = chat?.title ?: messages.first().text.ifBlank { text(R.string.image) }.take(48)
-        chat = Chat(id, assistant.id, title, System.currentTimeMillis(), messages.toList())
-        store.save(chat!!)
-        chats = store.chats()
+        val title = chat?.title ?: messages.firstOrNull()?.text.orEmpty().ifBlank { text(R.string.image) }.take(48)
+        val saved = Chat(id, assistant.id, title, System.currentTimeMillis(), messages.toList())
+        store.save(saved)
+        chat = saved
+        chats = listOf(saved) + chats.filterNot { it.id == id }
+        rememberPendingChat()
+    }
+
+    private fun rememberPendingChat() {
+        store.prefs.edit().putString("pending_chat", chat?.id?.takeIf { pendingQuestion != null }).apply()
+    }
+
+    init {
+        val resume = store.prefs.getString("pending_chat", null)
+        if (resume != null) chats.find { it.id == resume }?.let(::openChat)
     }
 
     override fun onCleared() = speech.shutdown()

@@ -3,6 +3,7 @@
 
     <!-- Solo para descargar modelos y comprobar versiones. Nada tuyo sale del teléfono. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Dictado por voz -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Herramienta "poner alarma/temporizador" (abre la app de reloj) -->

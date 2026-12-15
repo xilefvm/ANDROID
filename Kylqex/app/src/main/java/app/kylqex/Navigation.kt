@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -15,6 +16,8 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.outlined.AutoAwesome
@@ -25,9 +28,12 @@ import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.GraphicEq
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.Phone
+import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Translate
@@ -53,38 +59,54 @@ import androidx.compose.ui.unit.dp
 
 private data class Destination(val screen: Screen, val icon: ImageVector, val title: Int)
 
-private val destinations = listOf(
-    Destination(Screen.CHAT, Icons.AutoMirrored.Outlined.Chat, R.string.nav_chat),
+private val moreDestinations = listOf(
     Destination(Screen.MODELS, Icons.Outlined.Memory, R.string.nav_models),
+    Destination(Screen.ASSISTANTS, Icons.Outlined.PersonOutline, R.string.assistants),
     Destination(Screen.SKILLS, Icons.Outlined.AutoAwesome, R.string.skills),
     Destination(Screen.PROMPTS, Icons.Outlined.Tune, R.string.nav_workshop),
     Destination(Screen.SETTINGS, Icons.Outlined.Settings, R.string.nav_settings),
 )
 
 @Composable
-fun NavigationDock(current: Screen, onSelect: (Screen) -> Unit) {
+fun NavigationDock(current: Screen, historyOpen: Boolean, onSelect: (Screen) -> Unit, onHistory: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().background(Night).navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = 8.dp)
             .panel(RoundedCornerShape(22.dp)).padding(4.dp).selectableGroup(),
     ) {
-        destinations.forEach { destination ->
-            val selected = current == destination.screen
-            Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(17.dp))
-                    .selectable(selected, role = Role.Tab, onClick = { onSelect(destination.screen) })
-                    .heightIn(min = 52.dp).padding(horizontal = 2.dp, vertical = 4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Box(
-                    Modifier.size(39.dp, 26.dp)
-                        .background(if (selected) Amber.copy(alpha = 0.19f) else Color.Transparent, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(destination.icon, null, Modifier.size(20.dp), tint = if (selected) Amber else Muted)
-                }
-                Text(ui(destination.title), color = if (selected) Ink else Muted,
-                    style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        DockTab(Icons.AutoMirrored.Outlined.Chat, ui(R.string.nav_chat), !historyOpen && current == Screen.CHAT,
+            Modifier.weight(1f)) { onSelect(Screen.CHAT) }
+        DockTab(Icons.Outlined.History, ui(R.string.history), historyOpen, Modifier.weight(1f), onHistory)
+        DockTab(Icons.Outlined.MoreHoriz, ui(R.string.nav_more), !historyOpen && current != Screen.CHAT,
+            Modifier.weight(1f)) { onSelect(Screen.MORE) }
+    }
+}
+
+@Composable
+private fun DockTab(icon: ImageVector, label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Column(
+        modifier.clip(RoundedCornerShape(17.dp)).selectable(selected, role = Role.Tab, onClick = onClick)
+            .heightIn(min = 52.dp).padding(horizontal = 2.dp, vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+    ) {
+        Box(Modifier.size(42.dp, 27.dp).background(if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent, CircleShape),
+            contentAlignment = Alignment.Center) {
+            Icon(icon, null, Modifier.size(20.dp), tint = if (selected) Amber else Muted)
+        }
+        Text(label, color = if (selected) Ink else Muted, style = MaterialTheme.typography.labelMedium,
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+fun MoreScreen(vm: AppViewModel) = Column(Modifier.fillMaxSize()) {
+    ScreenHeader(ui(R.string.nav_more), vm)
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        moreDestinations.forEach { destination ->
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).panel(RoundedCornerShape(18.dp))
+                .clickable(role = Role.Button) { vm.screen = destination.screen }.padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                IconTile(destination.icon)
+                Text(ui(destination.title), style = MaterialTheme.typography.titleMedium)
             }
         }
     }

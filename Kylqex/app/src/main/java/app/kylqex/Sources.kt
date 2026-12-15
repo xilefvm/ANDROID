@@ -254,14 +254,18 @@ suspend fun discoverModels(): List<AiModel>? = coroutineScope {
 
 /** Lo que el propio archivo dice que sabe hacer (se lee tras descargarlo). */
 @kotlinx.serialization.Serializable
-data class Caps(val chat: Boolean, val vision: Boolean, val audio: Boolean, val tools: Boolean, val thinking: Boolean, val minRuntime: String)
+data class Caps(
+    val chat: Boolean, val vision: Boolean, val audio: Boolean, val tools: Boolean, val thinking: Boolean,
+    val minRuntime: String, val speculativeDecoding: Boolean = false,
+)
 
 fun probeCaps(path: String): Caps? = runCatching {
     com.google.ai.edge.litertlm.ModelInfo.from(path).use { info ->
         val inputs = info.inputModalities()
         val llm = info as? com.google.ai.edge.litertlm.LlmCapability
         Caps(info.modelType == com.google.ai.edge.litertlm.ModelType.LLM, inputs.vision, inputs.audio,
-            llm?.supportsFunctionCalling() == true, llm?.supportsThinking() == true, info.minRuntimeVersion().orEmpty())
+            llm?.supportsFunctionCalling() == true, llm?.supportsThinking() == true, info.minRuntimeVersion().orEmpty(),
+            runCatching { llm?.hasSpeculativeDecodingSupport() == true }.getOrDefault(false))
     }
 }.getOrNull()
 

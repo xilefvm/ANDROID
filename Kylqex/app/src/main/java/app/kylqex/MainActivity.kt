@@ -16,6 +16,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -65,6 +66,7 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -92,12 +94,17 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Iconos claros en las barras del sistema: el fondo de Kylqex siempre es oscuro.
-        enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         setContent {
             val vm: AppViewModel = viewModel()
-            KylqexTheme {
-                BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            val dark = vm.themeMode.isDark()
+            SideEffect {
+                val transparent = android.graphics.Color.TRANSPARENT
+                val bars = if (dark) SystemBarStyle.dark(transparent)
+                    else SystemBarStyle.light(transparent, android.graphics.Color.BLACK)
+                enableEdgeToEdge(bars, bars)
+            }
+            KylqexTheme(dark) {
+                BoxWithConstraints(Modifier.fillMaxSize().background(Night), contentAlignment = Alignment.Center) {
                     if (maxWidth > maxHeight) {
                         Column(Modifier.width(minOf(maxWidth, maxHeight * 0.72f)).fillMaxHeight()) { App(vm) }
                     } else App(vm)
@@ -128,9 +135,9 @@ fun App(vm: AppViewModel) {
     fun go(action: () -> Unit) { action(); scope.launch { drawer.close() } }
 
     BackHandler(drawer.isOpen) { scope.launch { drawer.close() } }
-    BackHandler(!drawer.isOpen && vm.screen != Screen.CHAT) { vm.screen = Screen.CHAT }
-
-    if (!vm.onboarded) return NightSky { Onboarding(vm) }
+    BackHandler(!drawer.isOpen && vm.screen != Screen.CHAT) {
+        vm.screen = if (vm.screen == Screen.MORE) Screen.CHAT else Screen.MORE
+    }
 
     ModalNavigationDrawer(
         drawerState = drawer,
@@ -147,7 +154,8 @@ fun App(vm: AppViewModel) {
                     AnimatedContent(vm.screen, transitionSpec = { fadeIn(tween(190)) togetherWith fadeOut(tween(100)) }, label = "screen") { s ->
                         state.SaveableStateProvider(s.name) {
                             when (s) {
-                                Screen.CHAT -> ChatScreen(vm) { scope.launch { drawer.open() } }
+                                Screen.CHAT -> ChatScreen(vm)
+                                Screen.MORE -> MoreScreen(vm)
                                 Screen.MODELS -> ModelsScreen(vm)
                                 Screen.ASSISTANTS -> AssistantsScreen(vm)
                                 Screen.SKILLS -> SkillsScreen(vm)
@@ -157,14 +165,16 @@ fun App(vm: AppViewModel) {
                         }
                     }
                 }
-                if (showDock) NavigationDock(vm.screen) { vm.screen = it }
+                if (showDock) NavigationDock(vm.screen, drawer.isOpen, onSelect = { page -> go { vm.screen = page } },
+                    onHistory = { scope.launch { drawer.open() } })
             }
             // Avisos: aparecen desde abajo y se van solos.
             AnimatedVisibility(vm.error != null, Modifier.align(Alignment.BottomCenter),
                 enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
-                Text(vm.error.orEmpty(), color = Night, style = MaterialTheme.typography.bodyMedium, modifier = Modifier
+                Text(vm.error.orEmpty(), color = MaterialTheme.colorScheme.onSecondaryContainer, style = MaterialTheme.typography.bodyMedium, modifier = Modifier
                     .navigationBarsPadding().imePadding().padding(start = 16.dp, end = 16.dp, bottom = 92.dp)
-                    .panel(RoundedCornerShape(18.dp), Moon).clickable { vm.error = null }.padding(horizontal = 18.dp, vertical = 14.dp))
+                    .panel(RoundedCornerShape(18.dp), MaterialTheme.colorScheme.secondaryContainer)
+                    .clickable { vm.error = null }.padding(horizontal = 18.dp, vertical = 14.dp))
             }
         }
     }
@@ -257,7 +267,7 @@ fun ProfileSwitch(vm: AppViewModel, modifier: Modifier = Modifier, onSelected: (
 ) {
     vm.profiles.forEach { p ->
         val on = p.id == vm.profile.id
-        Text("${p.emoji}  ${p.displayName()}", style = MaterialTheme.typography.labelLarge, color = if (on) Night else Muted,
+        Text("${p.emoji}  ${p.displayName()}", style = MaterialTheme.typography.labelLarge, color = if (on) OnAccent else Muted,
             modifier = Modifier.weight(1f)
                 .then(if (on) Modifier.panel(CircleShape, Amber) else Modifier)
                 .clip(CircleShape).selectable(on, role = Role.Tab, onClick = { vm.switchProfile(p); onSelected() })

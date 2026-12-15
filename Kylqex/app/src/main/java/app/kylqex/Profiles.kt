@@ -18,5 +18,6 @@ fun systemPrompt(base: String, p: Profile, tools: Boolean): String = buildString
     if (p.about.isNotBlank()) append("\n\nSobre el usuario (perfil ${p.name}): ").append(p.about.trim())
     if (p.style.isNotBlank()) append("\n\nCómo quiere que respondas: ").append(p.style.trim())
     append(STYLE_HINT)
+    append("\nRespeta el idioma y el formato que pida el usuario. Al corregir o reescribir, conserva el idioma del texto salvo que se pida una traducción.")
     if (tools) append(TOOLS_HINT)
 }

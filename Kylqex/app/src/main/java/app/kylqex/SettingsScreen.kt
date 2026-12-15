@@ -17,11 +17,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.Brightness6
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -47,6 +51,23 @@ fun SettingsScreen(vm: AppViewModel) = Column(Modifier.fillMaxSize()) {
         Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().imePadding().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        Group(ui(R.string.appearance), Icons.Outlined.Brightness6) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppThemeMode.entries.forEach { mode ->
+                    val icon = when (mode) {
+                        AppThemeMode.SYSTEM -> Icons.Outlined.Brightness6
+                        AppThemeMode.LIGHT -> Icons.Outlined.LightMode
+                        AppThemeMode.DARK -> Icons.Outlined.DarkMode
+                    }
+                    FilterChip(
+                        selected = vm.themeMode == mode,
+                        onClick = { vm.selectTheme(mode) },
+                        label = { Text(ui(mode.label)) },
+                        leadingIcon = { Icon(icon, contentDescription = null) },
+                    )
+                }
+            }
+        }
         Group(ui(R.string.language), Icons.Outlined.Language) {
             val activity = LocalActivity.current
             val current = AppLanguage.current(LocalContext.current)
