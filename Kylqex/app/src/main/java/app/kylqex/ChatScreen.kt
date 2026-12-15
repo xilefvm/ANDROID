@@ -1,5 +1,9 @@
 package app.kylqex
 
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.snapshotFlow
 import android.content.ClipData
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
@@ -124,15 +128,25 @@ fun ChatScreen(vm: AppViewModel) {
     val keyboard = LocalSoftwareKeyboardController.current
     val haptic = LocalHapticFeedback.current
     val ctx = LocalContext.current
-    val hasLiveReply = vm.streaming != null || vm.status != null
-    val count = vm.messages.size + (if (hasLiveReply) 1 else 0) + (if (vm.showReplyControls) 1 else 0)
+    // derivedStateOf: la pantalla solo se recompone cuando cambia el resultado, no en cada fragmento de texto.
+    val hasLiveReply by remember { derivedStateOf { vm.streaming != null || vm.status != null } }
+    val count by remember {
+        derivedStateOf { vm.messages.size + (if (hasLiveReply) 1 else 0) + (if (vm.showReplyControls) 1 else 0) }
+    }
     var followReply by remember { mutableStateOf(true) }
     LaunchedEffect(vm.activeModel, vm.chatSessionId, vm.profile, vm.activeDoc?.doc) { vm.prepareChatModel() }
     LaunchedEffect(list) {
         list.interactionSource.interactions.collect { if (it is DragInteraction.Start) followReply = false }
     }
-    LaunchedEffect(count, vm.streaming, followReply) {
+    LaunchedEffect(count, followReply) {
         if (count > 0 && followReply) list.scrollToItem(count - 1, Int.MAX_VALUE)
+    }
+    // Mientras se escribe, seguir el final como mucho cada 150 ms: no hace falta un scroll por cada fragmento.
+    LaunchedEffect(followReply) {
+        if (followReply) snapshotFlow { vm.streaming?.length }.conflate().collect {
+            if (followReply && count > 0) list.scrollToItem(count - 1, Int.MAX_VALUE)
+            delay(150)
+        }
     }
 
     val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(vm::attach) }
