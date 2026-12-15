@@ -75,3 +75,14 @@ private fun cleanProse(prose: String, streaming: Boolean, startsLine: Boolean): 
     }
     return text
 }
+
+/**
+ * Hasta dónde mostrar el texto recibido ([received]) partiendo de [shown]: avanza una fracción de lo pendiente
+ * (al menos 3 caracteres) y no corta un emoji por la mitad.
+ */
+internal fun revealEnd(shown: Int, received: CharSequence): Int {
+    if (shown >= received.length) return received.length
+    var end = minOf(received.length, shown + maxOf(3, (received.length - shown) / 4))
+    if (end < received.length && Character.isHighSurrogate(received[end - 1])) end--
+    return end
+}

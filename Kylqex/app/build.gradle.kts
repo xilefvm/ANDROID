@@ -14,8 +14,8 @@ android {
         applicationId = "app.kylqex"
         minSdk = 29
         targetSdk = 37
-        versionCode = 5
-        versionName = "1.4"
+        versionCode = 6
+        versionName = "1.5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Solo ARM64: el teléfono objetivo lo es y las bibliotecas de x86_64 y ARMv7 pesan unos 30 MB.
         ndk { abiFilters += listOf("arm64-v8a") }

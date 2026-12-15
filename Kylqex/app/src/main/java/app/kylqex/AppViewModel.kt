@@ -58,6 +58,9 @@ private data class ConversationKey(
 /** Tiempo máximo hasta la primera palabra antes de cambiar automáticamente a otro modelo instalado. */
 private const val FIRST_TOKEN_LIMIT_MS = 45_000L
 
+/** Cada cuánto se enseña más texto de la respuesta (ritmo de escritura). */
+private const val REVEAL_TICK_MS = 40L
+
 class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     fun text(id: Int, vararg args: Any): String {
         val context = AppLanguage.localizedContext(app)
@@ -821,6 +824,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
             var firstChunkAt: Long? = null
             var slow = false
             var watchdog: Job? = null
+            var reveal: Job? = null
             val documentPrompt = doc?.let { document ->
                 async(Dispatchers.IO) {
                     runCatching { docPrompt(document.text, retrieve(question.text, docChunks(document.doc!!)), question.text) }
@@ -852,7 +856,6 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
                 val prompt = translation?.modelPrompt() ?: documentPrompt?.await()?.getOrThrow() ?: question.text
                 val requestAt = SystemClock.elapsedRealtime()
                 streaming = ""
-                var nextUpdate = 0L
                 var firstVisible = true
                 // Si el modelo no empieza a escribir a tiempo, se corta y el router prueba otro.
                 watchdog = launch {
@@ -863,13 +866,17 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
                     }
                 }
                 val response = if (translation == null) llm.send(prompt, image, audio) else translateParts(translation)
-                response.collect {
-                    if (it.isNotEmpty()) out.append(it)
-                    val now = SystemClock.elapsedRealtime()
-                    if (it.isNotEmpty() && firstChunkAt == null) firstChunkAt = now
-                    if (it.isNotEmpty() && now >= nextUpdate) {
-                        nextUpdate = now + 65
-                        val cleaned = cleanGeneratedText(out.toString(), streaming = true)
+                // El texto se muestra a ritmo constante: en cada tick se enseña una parte de lo recibido.
+                // Así no llega en bloques ni se limpia todo el texto a cada fragmento.
+                var shown = 0
+                reveal = launch {
+                    while (true) {
+                        delay(REVEAL_TICK_MS)
+                        val end = revealEnd(shown, out)
+                        if (end == shown) continue
+                        shown = end
+                        val now = SystemClock.elapsedRealtime()
+                        val cleaned = cleanGeneratedText(out.substring(0, shown), streaming = true)
                         val reply = translation?.normalizeOutput(cleaned) ?: cleaned
                         if (reply.isNotBlank()) {
                             if (firstVisible) {
@@ -883,6 +890,10 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
                             if (voiceMode) speech.speakStream(reply, final = false)
                         }
                     }
+                }
+                response.collect {
+                    if (it.isNotEmpty()) out.append(it)
+                    if (it.isNotEmpty() && firstChunkAt == null) firstChunkAt = SystemClock.elapsedRealtime()
                 }
             } catch (e: CancellationException) {
                 failure = ReplyStage.INTERRUPTED
@@ -901,6 +912,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
                 streaming = null
                 val actions = phoneTools.drain()
                 watchdog?.cancel()
+                reveal?.cancel()
                 if (slow && reply.isEmpty() && failure == null) failure = ReplyStage.RESPONSE_FAILED
                 // Solo se cambia de modelo si aún no se ha mostrado nada de la respuesta.
                 val next = if (session == chatSession && reply.isEmpty() && actions.isEmpty() &&
