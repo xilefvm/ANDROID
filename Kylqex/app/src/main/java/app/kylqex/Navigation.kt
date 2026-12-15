@@ -68,15 +68,16 @@ private val moreDestinations = listOf(
 )
 
 @Composable
-fun NavigationDock(current: Screen, historyOpen: Boolean, onSelect: (Screen) -> Unit, onHistory: () -> Unit) {
+fun NavigationDock(current: Screen, onSelect: (Screen) -> Unit) {
     Row(
         Modifier.fillMaxWidth().background(Night).navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = 8.dp)
             .panel(RoundedCornerShape(22.dp)).padding(4.dp).selectableGroup(),
     ) {
-        DockTab(Icons.AutoMirrored.Outlined.Chat, ui(R.string.nav_chat), !historyOpen && current == Screen.CHAT,
+        DockTab(Icons.AutoMirrored.Outlined.Chat, ui(R.string.nav_chat), current == Screen.CHAT,
             Modifier.weight(1f)) { onSelect(Screen.CHAT) }
-        DockTab(Icons.Outlined.History, ui(R.string.history), historyOpen, Modifier.weight(1f), onHistory)
-        DockTab(Icons.Outlined.MoreHoriz, ui(R.string.nav_more), !historyOpen && current != Screen.CHAT,
+        DockTab(Icons.Outlined.History, ui(R.string.history), current == Screen.HISTORY,
+            Modifier.weight(1f)) { onSelect(Screen.HISTORY) }
+        DockTab(Icons.Outlined.MoreHoriz, ui(R.string.nav_more), current != Screen.CHAT && current != Screen.HISTORY,
             Modifier.weight(1f)) { onSelect(Screen.MORE) }
     }
 }

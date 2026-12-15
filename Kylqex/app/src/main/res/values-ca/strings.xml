@@ -599,6 +599,8 @@
     <string name="translation_target">Idioma de destinació</string>
     <string name="translation_target_hint">Per exemple, italià o japonès</string>
     <string name="translation_source">Escriu o enganxa el text que vols traduir</string>
+    <string name="chat_insert_bullets">Llista amb vinyetes</string>
+    <string name="chat_insert_numbers">Llista numerada</string>
     <string name="chat_save_failed">No s’ha pogut desar el xat. Allibera espai i torna’l a desar.</string>
     <string name="chat_save_again">Desa el xat</string>
     <string name="chat_question_pending">La pregunta continua aquí</string>

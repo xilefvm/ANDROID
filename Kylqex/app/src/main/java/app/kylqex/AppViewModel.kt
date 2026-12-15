@@ -39,14 +39,14 @@ import java.util.UUID
 import kotlin.random.Random
 
 /** La app pinta Markdown sencillo, no LaTeX. */
-const val STYLE_HINT = "\n\nEmpieza por la respuesta y amplía según lo que se pida. En tus explicaciones, escribe las fórmulas en texto normal (H₂O, 313 / 7 ≈ 44,71)."
+const val STYLE_HINT = "\n\nEmpieza por la respuesta y amplía según lo que se pida. Usa párrafos, listas con números o letras y viñetas cuando ayuden. Evita anteponer > al texto. En tus explicaciones, escribe las fórmulas en texto normal (H₂O, 313 / 7 ≈ 44,71)."
 
 const val TOOLS_HINT = "\n\nEres también el asistente del móvil. Usa las herramientas cuando el usuario pida: llamar a alguien, " +
     "enviar un WhatsApp, crear un evento o recordatorio, poner una alarma o un temporizador. Consulta la fecha actual antes de " +
     "crear eventos con fechas relativas (mañana, el lunes…) y usa la calculadora para cualquier cuenta. Las acciones no se " +
     "ejecutan solas: aparecen como tarjetas que el usuario toca para confirmar."
 
-enum class Screen { CHAT, MORE, MODELS, ASSISTANTS, SKILLS, PROMPTS, SETTINGS }
+enum class Screen { CHAT, HISTORY, MORE, MODELS, ASSISTANTS, SKILLS, PROMPTS, SETTINGS }
 
 private data class ConversationKey(
     val session: Long, val modelId: String, val hash: String?, val assistant: Assistant,

@@ -599,6 +599,8 @@
     <string name="translation_target">Target language</string>
     <string name="translation_target_hint">For example, Italian or Japanese</string>
     <string name="translation_source">Type or paste the text to translate</string>
+    <string name="chat_insert_bullets">Bulleted list</string>
+    <string name="chat_insert_numbers">Numbered list</string>
     <string name="chat_save_failed">The chat could not be saved. Free up some space and save it again.</string>
     <string name="chat_save_again">Save chat</string>
     <string name="chat_question_pending">Your question is still here</string>

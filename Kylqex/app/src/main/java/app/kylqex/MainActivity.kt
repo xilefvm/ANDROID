@@ -17,7 +17,6 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
@@ -35,7 +34,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -45,31 +43,20 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Chat
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Face
-import androidx.compose.material.icons.outlined.Memory
-import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalDrawerSheet
-import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -77,14 +64,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -127,70 +112,50 @@ fun dayGroup(updated: Long, today: LocalDate = LocalDate.now()): String {
 
 @Composable
 fun App(vm: AppViewModel) {
-    val drawer = rememberDrawerState(DrawerValue.Closed)
-    val scope = rememberCoroutineScope()
     val state = rememberSaveableStateHolder()
     // Los teclados flotantes y físicos pueden anunciarse sin ocupar el borde inferior.
     val showDock = !vm.voiceMode && WindowInsets.ime.getBottom(LocalDensity.current) == 0
-    fun go(action: () -> Unit) { action(); scope.launch { drawer.close() } }
-
-    BackHandler(drawer.isOpen) { scope.launch { drawer.close() } }
-    BackHandler(!drawer.isOpen && vm.screen != Screen.CHAT) {
-        vm.screen = if (vm.screen == Screen.MORE) Screen.CHAT else Screen.MORE
+    BackHandler(vm.screen != Screen.CHAT) {
+        vm.screen = if (vm.screen == Screen.MORE || vm.screen == Screen.HISTORY) Screen.CHAT else Screen.MORE
     }
 
-    ModalNavigationDrawer(
-        drawerState = drawer,
-        drawerContent = {
-            ModalDrawerSheet(drawerContainerColor = Surface, drawerShape = RoundedCornerShape(topEnd = 26.dp, bottomEnd = 26.dp)) {
-                DrawerContent(vm, ::go, onClose = { scope.launch { drawer.close() } })
-            }
-        },
-    ) {
-        NightSky {
-            LaunchedEffect(vm.error) { if (vm.error != null) { delay(4500); vm.error = null } }
-            Column(Modifier.fillMaxSize()) {
-                Box(Modifier.weight(1f).then(if (showDock) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier)) {
-                    AnimatedContent(vm.screen, transitionSpec = { fadeIn(tween(190)) togetherWith fadeOut(tween(100)) }, label = "screen") { s ->
-                        state.SaveableStateProvider(s.name) {
-                            when (s) {
-                                Screen.CHAT -> ChatScreen(vm)
-                                Screen.MORE -> MoreScreen(vm)
-                                Screen.MODELS -> ModelsScreen(vm)
-                                Screen.ASSISTANTS -> AssistantsScreen(vm)
-                                Screen.SKILLS -> SkillsScreen(vm)
-                                Screen.PROMPTS -> PromptLabScreen(vm)
-                                Screen.SETTINGS -> SettingsScreen(vm)
-                            }
+    NightSky {
+        LaunchedEffect(vm.error) { if (vm.error != null) { delay(4500); vm.error = null } }
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f).then(if (showDock) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier)) {
+                AnimatedContent(vm.screen, transitionSpec = { fadeIn(tween(190)) togetherWith fadeOut(tween(100)) }, label = "screen") { s ->
+                    state.SaveableStateProvider(s.name) {
+                        when (s) {
+                            Screen.CHAT -> ChatScreen(vm)
+                            Screen.HISTORY -> HistoryScreen(vm)
+                            Screen.MORE -> MoreScreen(vm)
+                            Screen.MODELS -> ModelsScreen(vm)
+                            Screen.ASSISTANTS -> AssistantsScreen(vm)
+                            Screen.SKILLS -> SkillsScreen(vm)
+                            Screen.PROMPTS -> PromptLabScreen(vm)
+                            Screen.SETTINGS -> SettingsScreen(vm)
                         }
                     }
                 }
-                if (showDock) NavigationDock(vm.screen, drawer.isOpen, onSelect = { page -> go { vm.screen = page } },
-                    onHistory = { scope.launch { drawer.open() } })
             }
-            // Avisos: aparecen desde abajo y se van solos.
-            AnimatedVisibility(vm.error != null, Modifier.align(Alignment.BottomCenter),
-                enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
-                Text(vm.error.orEmpty(), color = MaterialTheme.colorScheme.onSecondaryContainer, style = MaterialTheme.typography.bodyMedium, modifier = Modifier
-                    .navigationBarsPadding().imePadding().padding(start = 16.dp, end = 16.dp, bottom = 92.dp)
-                    .panel(RoundedCornerShape(18.dp), MaterialTheme.colorScheme.secondaryContainer)
-                    .clickable { vm.error = null }.padding(horizontal = 18.dp, vertical = 14.dp))
-            }
+            if (showDock) NavigationDock(vm.screen) { vm.screen = it }
+        }
+        // Avisos: aparecen desde abajo y se van solos.
+        AnimatedVisibility(vm.error != null, Modifier.align(Alignment.BottomCenter),
+            enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
+            Text(vm.error.orEmpty(), color = MaterialTheme.colorScheme.onSecondaryContainer, style = MaterialTheme.typography.bodyMedium, modifier = Modifier
+                .navigationBarsPadding().imePadding().padding(start = 16.dp, end = 16.dp, bottom = 92.dp)
+                .panel(RoundedCornerShape(18.dp), MaterialTheme.colorScheme.secondaryContainer)
+                .clickable { vm.error = null }.padding(horizontal = 18.dp, vertical = 14.dp))
         }
     }
 }
 
 @Composable
-private fun DrawerContent(vm: AppViewModel, go: (() -> Unit) -> Unit, onClose: () -> Unit) =
-    Column(Modifier.statusBarsPadding().padding(top = 8.dp)) {
+private fun HistoryScreen(vm: AppViewModel) =
+    Column(Modifier.fillMaxSize().imePadding()) {
     var pendingDelete by rememberSaveable { mutableStateOf<String?>(null) }
-    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        KylqexCore(54.dp)
-        Spacer(Modifier.width(10.dp))
-        Text(ui(R.string.history), Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
-        IconButton(onClick = onClose) { Icon(Icons.Outlined.Close, ui(R.string.workshop_close), tint = Muted) }
-    }
+    ScreenHeader(ui(R.string.history), vm)
     if (vm.appUpdateReady) Row(
         Modifier.padding(horizontal = 16.dp).fillMaxWidth().panel(RoundedCornerShape(18.dp), Raised).padding(start = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -199,7 +164,7 @@ private fun DrawerContent(vm: AppViewModel, go: (() -> Unit) -> Unit, onClose: (
         TextButton(onClick = vm::installAppUpdate) { Text(ui(R.string.install)) }
     }
     GlowButton(ui(R.string.new_chat), Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp)) {
-        go { vm.newChat(PRESETS.first()) }
+        vm.newChat(PRESETS.first())
     }
 
     var query by rememberSaveable { mutableStateOf("") }
@@ -234,15 +199,19 @@ private fun DrawerContent(vm: AppViewModel, go: (() -> Unit) -> Unit, onClose: (
             }
             items(list, key = { it.id }, contentType = { "chat" }) { c ->
                 val selected = vm.chat?.id == c.id
+                val assistant = vm.assistantFor(c.assistantId) ?: PRESETS.first()
                 Row(
                     Modifier.fillMaxWidth().padding(vertical = 1.dp)
                         .then(if (selected) Modifier.panel(RoundedCornerShape(16.dp)) else Modifier)
-                        .clickable(role = Role.Button) { go { vm.openChat(c) } }.padding(start = 12.dp),
+                        .clickable(role = Role.Button) { vm.openChat(c) }.padding(start = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(vm.assistantFor(c.assistantId)?.emoji ?: "✨")
-                    Text(c.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.weight(1f).padding(horizontal = 12.dp))
+                    Text(assistant.emoji)
+                    Column(Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 6.dp)) {
+                        Text(c.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
+                        Text(assistant.displayName(), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            color = Muted, style = MaterialTheme.typography.bodySmall)
+                    }
                     IconButton(onClick = { pendingDelete = c.id }) {
                         Icon(Icons.Outlined.Close, ui(R.string.delete_chat, c.title), tint = Muted, modifier = Modifier.size(18.dp))
                     }

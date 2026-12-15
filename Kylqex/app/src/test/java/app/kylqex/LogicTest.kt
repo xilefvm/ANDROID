@@ -61,6 +61,28 @@ class LogicTest {
         assertEquals("val x = 1", (blocks[1] as Block.Code).code)
     }
 
+    @Test fun laysOutNumberedAndNestedBullets() {
+        val text = (parseMarkdown("1. **Primer**\n   a) Detall\n   b. Exemple\n   - Nota\n2) Segon\n3.14 continua", Color.White).single() as Block.Text).text
+        assertEquals("1.  Primer\na)  Detall\nb.  Exemple\n•  Nota\n2)  Segon\n3.14 continua", text.text)
+        assertEquals(5, text.paragraphStyles.size)
+        assertTrue(text.paragraphStyles[1].item.textIndent!!.firstLine.value > text.paragraphStyles[0].item.textIndent!!.firstLine.value)
+        assertEquals("1. Primer\n2. ", appendListMarker("1. Primer", ordered = true))
+        assertEquals("Resum\n- ", appendListMarker("Resum\n", ordered = false))
+        assertEquals("•  Nota", formatDraftLists("- Nota", Color.White).text)
+    }
+
+    @Test fun removesModelArtifactsWithoutLosingExponentsOrCode() {
+        assertEquals("Hola\nx² + y⁻³ \"sí\"\n`x^2`", cleanGeneratedText(
+            "<start_of_turn>model\n^\n\u001B[31mHola\u001B[0m\nx^2 + y^{-3} \"sí\"\uFFFD\n`x^2`<end_of_turn>"
+        ))
+    }
+
+    @Test fun stripsQuoteMarkersOnlyFromTheStartOfProseLines() {
+        assertEquals("Hola\n1. Primer\n   a) Detall\n`x` > 0\n>= 2\n```\n> literal\n```", cleanGeneratedText(
+            "> Hola\n>> 1. Primer\n   > a) Detall\n`x` > 0\n>= 2\n```\n> literal\n```"
+        ))
+    }
+
     @Test fun parsesTables() {
         val md = "Comparativa:\n| Modelo | RAM |\n|:---|---:|\n| **Qwen** | 4 GB |\n| Gemma |\nFin"
         val blocks = parseMarkdown(md, Color.White)

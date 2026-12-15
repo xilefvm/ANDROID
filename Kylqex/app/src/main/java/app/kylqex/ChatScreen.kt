@@ -59,6 +59,8 @@ import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.FormatListBulleted
+import androidx.compose.material.icons.outlined.FormatListNumbered
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.KeyboardVoice
@@ -426,7 +428,10 @@ private fun Message(vm: AppViewModel, m: Msg, last: Boolean = false, live: Boole
         m.user -> Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             m.image?.let { Thumb(it, Modifier.width(200.dp).aspectRatio(1f).clip(RoundedCornerShape(20.dp))) }
             m.audio?.let { AudioChip(ui(R.string.voice_note)) }
-            Text((if (m.art) "🎨 " else "") + m.text, modifier = Modifier.widthIn(max = 300.dp)
+            val bubbleText = (if (m.art) "🎨 " else "") + m.text
+            val codeColor = Amber
+            val body = remember(bubbleText, codeColor) { formatDraftLists(bubbleText, codeColor) }
+            Text(body, modifier = Modifier.widthIn(max = 300.dp)
                 .panel(RoundedCornerShape(22.dp, 22.dp, 6.dp, 22.dp), MaterialTheme.colorScheme.primaryContainer)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
                 color = MaterialTheme.colorScheme.onPrimaryContainer, style = MaterialTheme.typography.bodyLarge)
@@ -573,10 +578,25 @@ private fun Composer(
     verticalAlignment = Alignment.Bottom,
 ) {
     val locked = vm.showReplyControls || vm.readingAttachment
+    val keyboard = LocalSoftwareKeyboardController.current
     var menu by remember { mutableStateOf(false) }
     if (!vm.translatorMode) Box {
         IconButton(onClick = { menu = true }, enabled = !locked && !vm.generating) { Icon(Icons.Outlined.Add, ui(R.string.attach)) }
         DropdownMenu(menu, onDismissRequest = { menu = false }, containerColor = Raised, shape = RoundedCornerShape(20.dp)) {
+            DropdownMenuItem(text = { Text(ui(R.string.chat_insert_bullets)) },
+                leadingIcon = { Icon(Icons.Outlined.FormatListBulleted, null) }, onClick = {
+                    menu = false
+                    onInput(appendListMarker(input, ordered = false))
+                    focus.requestFocus()
+                    keyboard?.show()
+                })
+            DropdownMenuItem(text = { Text(ui(R.string.chat_insert_numbers)) },
+                leadingIcon = { Icon(Icons.Outlined.FormatListNumbered, null) }, onClick = {
+                    menu = false
+                    onInput(appendListMarker(input, ordered = true))
+                    focus.requestFocus()
+                    keyboard?.show()
+                })
             DropdownMenuItem(text = { Text(ui(R.string.attach_document)) }, leadingIcon = { Icon(Icons.Outlined.Description, null) },
                 onClick = { menu = false; onDoc() })
             DropdownMenuItem(text = { Text(ui(R.string.attach_photo)) },
