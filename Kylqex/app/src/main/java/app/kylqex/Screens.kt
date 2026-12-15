@@ -1,5 +1,13 @@
 package app.kylqex
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -103,6 +111,59 @@ private enum class CapFilter(val label: Int, val test: (AiModel) -> Boolean) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ModelsScreen(vm: AppViewModel) = Column(Modifier.fillMaxSize()) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var explainStorageAccess by rememberSaveable { mutableStateOf(false) }
+    val storageSettings = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        vm.findSharedLocalModelFiles()
+    }
+    if (explainStorageAccess && Build.VERSION.SDK_INT >= 30) {
+        AlertDialog(
+            onDismissRequest = { explainStorageAccess = false },
+            title = { Text(ui(R.string.local_models_device)) },
+            text = { Text(ui(R.string.local_models_access_explanation)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    explainStorageAccess = false
+                    try {
+                        storageSettings.launch(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                            Uri.fromParts("package", context.packageName, null)))
+                    } catch (_: ActivityNotFoundException) {
+                        pickStorageSettingsFallback(storageSettings, vm)
+                    }
+                }) { Text(ui(R.string.local_models_access_settings)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { explainStorageAccess = false }) { Text(ui(R.string.cancel)) }
+            },
+        )
+    }
+    val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { vm.findLocalModelFiles(it, folder = false) }
+    }
+    val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        uri?.let { vm.findLocalModelFiles(it, folder = true) }
+    }
+    if (vm.localModelFiles.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = vm::clearLocalModelFiles,
+            title = { Text(ui(R.string.local_models_found)) },
+            text = {
+                Column {
+                    Text(ui(R.string.local_models_copy))
+                    LazyColumn(Modifier.heightIn(max = 280.dp)) {
+                        items(vm.localModelFiles, key = { it.uri.toString() }) { file ->
+                            TextButton(onClick = { vm.importLocalModel(file) }) {
+                                Text(file.name)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = vm::clearLocalModelFiles) { Text(ui(R.string.cancel)) }
+            },
+        )
+    }
     ScreenHeader(ui(R.string.models), vm, ui(R.string.catalog_subtitle)) {
         if (vm.refreshingCatalog) CircularProgressIndicator(Modifier.padding(12.dp).size(22.dp), color = Amber, strokeWidth = 2.dp)
         else IconButton(onClick = { vm.refreshCatalog(force = true) }) { Icon(Icons.Outlined.Refresh, ui(R.string.catalog_refresh)) }
@@ -127,6 +188,31 @@ fun ModelsScreen(vm: AppViewModel) = Column(Modifier.fillMaxSize()) {
                 }
             }
         }
+        item(key = "local-models") {
+            Column(Modifier.fillMaxWidth().panel().padding(14.dp)) {
+                Text(ui(R.string.local_models), style = MaterialTheme.typography.titleSmall)
+                if (vm.galleryInstalled) {
+                    Text(ui(R.string.local_models_gallery), color = Muted, style = MaterialTheme.typography.bodySmall)
+                }
+                if (vm.workingWithLocalModels) LinearProgressIndicator(Modifier.fillMaxWidth())
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (Build.VERSION.SDK_INT >= 30) {
+                        TextButton(onClick = {
+                            if (Environment.isExternalStorageManager()) vm.findSharedLocalModelFiles()
+                            else explainStorageAccess = true
+                        }, enabled = !vm.workingWithLocalModels) {
+                            Text(ui(R.string.local_models_device))
+                        }
+                    }
+                    TextButton(onClick = { pickFolder.launch(null) }, enabled = !vm.workingWithLocalModels) {
+                        Text(ui(R.string.local_models_folder))
+                    }
+                    TextButton(onClick = { pickFile.launch(arrayOf("*/*")) }, enabled = !vm.workingWithLocalModels) {
+                        Text(ui(R.string.local_models_file))
+                    }
+                }
+            }
+        }
         items(models, key = { it.id }, contentType = { "model" }) { m -> ModelCard(vm, m) }
         if (showArt) item(key = "art") { ArtCard(vm) }
         if (models.isEmpty() && !showArt) item {
@@ -135,6 +221,18 @@ fun ModelsScreen(vm: AppViewModel) = Column(Modifier.fillMaxSize()) {
                 Text(if (vm.refreshingCatalog) ui(R.string.loading_catalog) else ui(R.string.empty_catalog), color = Muted)
             }
         }
+    }
+}
+
+@androidx.annotation.RequiresApi(30)
+private fun pickStorageSettingsFallback(
+    launcher: androidx.activity.result.ActivityResultLauncher<Intent>,
+    vm: AppViewModel,
+) {
+    try {
+        launcher.launch(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+    } catch (_: ActivityNotFoundException) {
+        vm.error = vm.text(R.string.local_model_failed)
     }
 }
 
@@ -149,6 +247,7 @@ private fun ModelCard(vm: AppViewModel, m: AiModel) {
             IconTile(Icons.Outlined.Memory, tint = if (active) Moon else Amber)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(m.name, style = MaterialTheme.typography.titleMedium)
+                if (m.local) Text(ui(R.string.local_model_label), color = Muted, style = MaterialTheme.typography.labelMedium)
                 if (!ready && m.id == vm.recommended?.id) Text(ui(R.string.recommended), color = Moon, style = MaterialTheme.typography.labelMedium)
             }
             if (ready) Text(m.sizeLabel, style = MaterialTheme.typography.labelMedium, color = Muted)

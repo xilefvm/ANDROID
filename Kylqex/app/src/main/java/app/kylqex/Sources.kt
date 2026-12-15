@@ -23,6 +23,8 @@ const val HF = "https://huggingface.co"
 const val MS = "https://www.modelscope.cn"
 const val MSAI = "https://www.modelscope.ai"
 const val ORG = "litert-community"
+private const val PUBLISHED_CATALOG_URL =
+    "https://raw.githubusercontent.com/xilefvm/ANDROID/main/Kylqex/catalog/models.json"
 
 /** Un archivo de un repositorio: ruta, tamaño y huella SHA-256. */
 data class RemoteFile(val path: String, val size: Long, val sha256: String)
@@ -152,6 +154,29 @@ private suspend fun http(url: String, method: String = "GET", body: String? = nu
 }
 
 suspend fun httpText(url: String) = http(url)
+
+internal fun parsePublishedCatalog(body: String): List<AiModel>? {
+    val models = runCatching { Json.decodeFromString<List<AiModel>>(body) }.getOrNull() ?: return null
+    val filtered = models.filter { model ->
+        if (model.id == IMAGE_MODEL.id) {
+            model.copy(downloads = IMAGE_MODEL.downloads) == IMAGE_MODEL && (model.downloads ?: 0) > 0
+        } else {
+            val org = model.repo.substringBefore('/')
+            val name = model.repo.substringAfter('/')
+            val allowedOrigin = (model.host == HF && org == ORG && model.id == (MODELS.firstOrNull {
+                it.repo == model.repo
+            }?.id ?: "lc-$name")) ||
+                (model.host == MSAI && org in TRUSTED_MS_ORGS && model.id == "ai-$org-$name")
+            allowedOrigin && !model.local && model.repo.matches(Regex("[\\w.-]+/[\\w.-]+")) &&
+                model.mirrors.all { it == MS || it == MSAI } &&
+                model.canList(Double.POSITIVE_INFINITY, textRuntime = true, broken = false)
+        }
+    }.distinctBy { it.id }
+    return filtered.takeIf { list -> list.any { it.id != IMAGE_MODEL.id } }
+}
+
+suspend fun refreshModelCatalog(): List<AiModel>? =
+    httpText(PUBLISHED_CATALOG_URL)?.let(::parsePublishedCatalog) ?: discoverModels()
 
 // ---------- seguridad: quién lo hizo y que el archivo sea el original ----------
 

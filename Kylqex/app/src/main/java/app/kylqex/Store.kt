@@ -79,6 +79,11 @@ class Downloads(private val ctx: Context, private val prefs: android.content.Sha
     private val dm = ctx.getSystemService(DownloadManager::class.java)
 
     fun file(m: AiModel) = File(ctx.getExternalFilesDir("models"), m.file)
+
+    fun registerLocal(m: AiModel, hash: String) {
+        check(prefs.edit().putBoolean("ok_${m.id}", true).putBoolean("verified_${m.id}", true)
+            .putLong("size_${m.id}", m.bytes).putString("sha_${m.id}", hash).commit())
+    }
     /** Tamaño y huella de lo descargado: el catálogo puede cambiar cuando sale una versión nueva. */
     // Descargas de la 1.0 no guardaban el tamaño: si DownloadManager la dio por buena, vale el del archivo.
     fun installedSize(m: AiModel) = prefs.getLong("size_${m.id}", -1).takeIf { it > 0 }

@@ -2,8 +2,11 @@ package app.kylqex
 
 import android.app.ActivityManager
 import android.app.Application
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.Environment
+import android.os.storage.StorageManager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -17,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -223,13 +227,14 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
             m.id in verifying || freeGb * 1e9 >= downloadSpace(m))
     }
 
-    val visibleModels get() = diversifyModels(eligibleModels.sortedWith(
+    val visibleModels get() = textModels.filter { it.local && usable(it) } + diversifyModels(eligibleModels.sortedWith(
         compareByDescending<AiModel> { it.id == activeModelId }
             .thenByDescending { ready[it.id] == true || progress.containsKey(it.id) || it.id in verifying }
             .thenByDescending { it.curated }.thenByDescending { it.downloads }.thenBy { it.bytes }
     ))
 
-    val installedModels get() = eligibleModels.filter(::usable).sortedByDescending { it.id == activeModelId }
+    val installedModels get() = (eligibleModels + textModels.filter { it.local })
+        .filter(::usable).sortedByDescending { it.id == activeModelId }
 
     val hiddenDownloads get(): List<AiModel> {
         val visibleIds = (visibleModels + installedModels).mapTo(mutableSetOf()) { it.id }
@@ -242,7 +247,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         refreshingCatalog = true
         viewModelScope.launch {
             try {
-                val found = discoverModels()
+                val found = refreshModelCatalog()
                 if (found.isNullOrEmpty()) {
                     if (force) error = text(R.string.catalog_failed)
                 } else {
@@ -307,9 +312,117 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     // ---------- modelos ----------
+    val galleryInstalled: Boolean
+        get() = try {
+            app.packageManager.getApplicationInfo("com.google.ai.edge.gallery", 0).enabled
+        } catch (_: PackageManager.NameNotFoundException) {
+            false
+        }
+
+    internal var localModelFiles by mutableStateOf<List<LocalModelFile>>(emptyList()); private set
+    var workingWithLocalModels by mutableStateOf(false); private set
+
+    fun clearLocalModelFiles() { localModelFiles = emptyList() }
+
+    fun findSharedLocalModelFiles() = withLocalModels {
+        if (Build.VERSION.SDK_INT < 30 || !Environment.isExternalStorageManager()) return@withLocalModels
+        localModelFiles = withContext(Dispatchers.IO) {
+            app.getSystemService(StorageManager::class.java).findSharedLocalModels()
+        }
+        if (localModelFiles.isEmpty()) error = text(R.string.local_models_empty)
+    }
+
+    fun findLocalModelFiles(uri: Uri, folder: Boolean) = withLocalModels {
+        localModelFiles = withContext(Dispatchers.IO) {
+            val resolver = app.contentResolver
+            if (folder) resolver.findLocalModels(uri) else listOfNotNull(resolver.localModelFile(uri))
+        }
+        if (localModelFiles.isEmpty()) error = text(R.string.local_models_empty)
+    }
+
+    internal fun importLocalModel(source: LocalModelFile) = withLocalModels {
+        clearLocalModelFiles()
+        val directory = checkNotNull(app.getExternalFilesDir("models"))
+        val staging = File(directory, "import-${UUID.randomUUID()}.litertlm")
+        try {
+            if (!textRuntime) {
+                error = text(R.string.local_model_incompatible, source.name)
+                return@withLocalModels
+            }
+            val (caps, hash) = withContext(Dispatchers.IO) {
+                check(source.size == null || source.size <= directory.usableSpace)
+                checkNotNull(app.contentResolver.openInputStream(source.uri)).use { input ->
+                    staging.outputStream().buffered().use { output ->
+                        val buffer = ByteArray(1024 * 1024)
+                        while (true) {
+                            ensureActive()
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            output.write(buffer, 0, count)
+                        }
+                    }
+                }
+                check(staging.length() > 0 && (source.size == null || source.size <= 0 || source.size == staging.length()))
+                val info = probeCaps(staging.path)
+                info to if (info?.chat == true && runtimeOk(info.minRuntime)) sha256(staging) else null
+            }
+            if (caps == null || hash == null) {
+                error = text(R.string.local_model_incompatible, source.name)
+                return@withLocalModels
+            }
+            val existing = textModels.firstOrNull { downloads.isReady(it) && downloads.installedSha(it) == hash }
+            if (existing != null) {
+                error = text(R.string.local_model_exists, existing.name)
+                return@withLocalModels
+            }
+            val known = (MODELS + textModels).firstOrNull { it.sha256.equals(hash, ignoreCase = true) }
+            val id = "local-${UUID.randomUUID()}"
+            val model = AiModel(id, known?.name ?: source.name.dropLast(".litertlm".length), "", "$id.litertlm",
+                staging.length(), known?.minRamGb ?: 0.0, "",
+                vision = caps.vision, audio = caps.audio, tools = caps.tools, thinking = caps.thinking,
+                tier = known?.tier ?: 1)
+            if (!model.fitsHardware(ramGb, textRuntime)) {
+                error = text(R.string.local_model_incompatible, source.name)
+                return@withLocalModels
+            }
+            val updated = catalog + model
+            check(staging.renameTo(downloads.file(model)))
+            try {
+                downloads.registerLocal(model, hash)
+                store.saveCatalog(updated)
+            } catch (e: Exception) {
+                downloads.file(model).delete()
+                throw e
+            }
+            catalog = updated
+            probedHashes[id] = hash
+            refreshModels()
+            error = text(R.string.local_model_imported, model.name)
+        } finally {
+            staging.delete()
+        }
+    }
+
+    private fun withLocalModels(action: suspend () -> Unit) {
+        if (workingWithLocalModels) return
+        workingWithLocalModels = true
+        viewModelScope.launch {
+            try {
+                action()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                error = text(R.string.local_model_failed)
+            } finally {
+                workingWithLocalModels = false
+            }
+        }
+    }
+
     private fun downloadSpace(m: AiModel) = m.bytes * (if (m.id == IMAGE_MODEL.id) 2 else 1) + 300_000_000
 
     fun download(m: AiModel) {
+        if (m.local) return
         if (m.id == IMAGE_MODEL.id && !artSupported || m.id != IMAGE_MODEL.id && m !in eligibleModels) return
         // El zip de imágenes se descomprime al lado: necesita el doble mientras se instala.
         val need = downloadSpace(m)
@@ -322,6 +435,10 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         if (llm.loadedPath == downloads.file(m).path) return run { error = text(R.string.delete_active) }
         downloads.file(m).delete(); ready[m.id] = false
         probedHashes.remove(m.id)
+        if (m.local) {
+            catalog = catalog.filterNot { it.id == m.id }
+            store.saveCatalog(catalog)
+        }
         store.prefs.edit().remove("ok_${m.id}").remove("verified_${m.id}").remove("size_${m.id}").remove("sha_${m.id}").apply()
         if (activeModelId == m.id) { activeModelId = null; refreshModels() }
     }

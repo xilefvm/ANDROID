@@ -518,4 +518,19 @@
     <string name="purpose_ideas">Explora enfocaments i genera idees</string>
     <string name="purpose_prompter">Afina instruccions per a un model</string>
     <string name="purpose_coach">Defineix hàbits i passos següents</string>
+    <string name="local_models">Models locals</string>
+    <string name="local_models_folder">Cerca a la carpeta</string>
+    <string name="local_models_file">Tria un fitxer</string>
+    <string name="local_models_gallery">Google AI Edge Gallery està instal·lada. Si tens una còpia compartida d’un model, cerca-la aquí. Android protegeix els fitxers privats de Gallery.</string>
+    <string name="local_models_found">Fitxers LiteRT-LM trobats</string>
+    <string name="local_models_copy">Tria un model per copiar-lo a Kylqex. La còpia ocupa espai addicional.</string>
+    <string name="local_models_empty">No s’han trobat fitxers .litertlm.</string>
+    <string name="local_model_incompatible">%1$s no és un model de xat compatible amb aquest dispositiu i aquesta versió de Kylqex.</string>
+    <string name="local_model_exists">%1$s ja està instal·lat.</string>
+    <string name="local_model_imported">%1$s importat. El pots seleccionar a Instal·lats.</string>
+    <string name="local_model_failed">No s’ha pogut llegir o copiar el fitxer. Comprova l’accés i l’espai disponible.</string>
+    <string name="local_model_label">Importat</string>
+    <string name="local_models_device">Cerca al dispositiu</string>
+    <string name="local_models_access_explanation">Android demana accés a tots els fitxers per cercar models .litertlm a l’emmagatzematge compartit i les unitats connectades. Kylqex només cerca quan prems aquest botó i només copia el model que triïs.</string>
+    <string name="local_models_access_settings">Obre la configuració</string>
 </resources>

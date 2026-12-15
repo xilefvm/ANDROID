@@ -82,7 +82,7 @@ class UpdateWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
         val store = Store(ctx)
         val dl = Downloads(ctx, store.prefs)
         // Catálogo (una vez por semana) y versiones nuevas de los modelos descargados.
-        if (store.catalog()?.any { it.downloads != null } != true || store.catalogAge() > 7 * 86_400_000L) discoverModels()?.let { found ->
+        if (store.catalog()?.any { it.downloads != null } != true || store.catalogAge() > 7 * 86_400_000L) refreshModelCatalog()?.let { found ->
             val kept = (store.catalog() ?: MODELS).filter { m ->
                 (dl.downloaded(m) || dl.activeId(m) != null) && found.none { it.id == m.id }
             }

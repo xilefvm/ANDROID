@@ -518,4 +518,19 @@
     <string name="purpose_ideas">Explorar enfoques y generar ideas</string>
     <string name="purpose_prompter">Afinar instrucciones para un modelo</string>
     <string name="purpose_coach">Definir hábitos y próximos pasos</string>
+    <string name="local_models">Modelos locales</string>
+    <string name="local_models_folder">Buscar en carpeta</string>
+    <string name="local_models_file">Elegir archivo</string>
+    <string name="local_models_gallery">Google AI Edge Gallery está instalada. Si tienes una copia compartida de un modelo, búscala aquí. Android protege los archivos privados de Gallery.</string>
+    <string name="local_models_found">Archivos LiteRT-LM encontrados</string>
+    <string name="local_models_copy">Elige un modelo para copiarlo a Kylqex. La copia ocupa espacio adicional.</string>
+    <string name="local_models_empty">No se encontraron archivos .litertlm.</string>
+    <string name="local_model_incompatible">%1$s no es un modelo de chat compatible con este dispositivo y esta versión de Kylqex.</string>
+    <string name="local_model_exists">%1$s ya está instalado.</string>
+    <string name="local_model_imported">%1$s importado. Puedes seleccionarlo en Instalados.</string>
+    <string name="local_model_failed">No se pudo leer o copiar el archivo. Comprueba el acceso y el espacio disponible.</string>
+    <string name="local_model_label">Importado</string>
+    <string name="local_models_device">Buscar en el dispositivo</string>
+    <string name="local_models_access_explanation">Android pide acceso a todos los archivos para buscar modelos .litertlm en el almacenamiento compartido y las unidades conectadas. Kylqex solo busca cuando pulsas este botón y solo copia el modelo que elijas.</string>
+    <string name="local_models_access_settings">Abrir ajustes</string>
 </resources>

@@ -35,6 +35,7 @@ data class AiModel(
     val sha256: String = "",
     val downloads: Int? = null,
 ) {
+    val local get() = id.startsWith("local-")
     /** Ficha escrita y probada en Kylqex; los descubiertos en litert-community empiezan por "lc-". */
     val curated get() = !id.startsWith("lc-") && !id.startsWith("ai-")
     /** Cuántas cosas sabe hacer: sirve para destacar los modelos completos y ligeros. */

@@ -1,0 +1,1716 @@
+[
+    {
+        "id": "ai-OpenBMB-MiniCPM5-15B-A2.5B-LiteRT",
+        "name": "MiniCPM5-15B-A2.5B",
+        "repo": "OpenBMB/MiniCPM5-15B-A2.5B-LiteRT",
+        "file": "sparse_int4/minicpm5-sparse_int4.litertlm",
+        "bytes": 7575232432,
+        "minRamGb": 13.3203718912,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 3,
+        "host": "https://www.modelscope.ai",
+        "sha256": "431ed20101a5e0aa3be7c1a7915ce4bbe7601737e615ca0453fe0145ffa92b28",
+        "downloads": 9
+    },
+    {
+        "id": "gemma4-e2b",
+        "name": "Gemma 4 E2B",
+        "repo": "litert-community/gemma-4-E2B-it-litert-lm",
+        "file": "gemma-4-E2B-it.litertlm",
+        "bytes": 2481831936,
+        "minRamGb": 5.3,
+        "tagline": "Ve, oye y usa el móvil",
+        "vision": true,
+        "audio": true,
+        "tools": true,
+        "tags": [
+            "📷 Ve fotos",
+            "🎙️ Oye audio",
+            "📞 Asistente del móvil",
+            "🇪🇸 Buen español"
+        ],
+        "about": "Para entender fotos y notas de voz, y preparar llamadas, mensajes, alarmas o eventos.",
+        "tier": 3,
+        "sha256": "3bbd6af6e175fec302cf1a0ebbbf13a0dd15a446215e20abec980042d9f27415",
+        "downloads": 2039325
+    },
+    {
+        "id": "gemma4-e4b",
+        "name": "Gemma 4 E4B",
+        "repo": "litert-community/gemma-4-E4B-it-litert-lm",
+        "file": "gemma-4-E4B-it.litertlm",
+        "bytes": 3486040064,
+        "minRamGb": 9.5,
+        "tagline": "El más capaz: ve, oye y usa el móvil",
+        "vision": true,
+        "audio": true,
+        "tools": true,
+        "tags": [
+            "🧠 Razona mejor",
+            "💻 Programar",
+            "📷 Ve fotos",
+            "🎙️ Oye audio",
+            "📞 Asistente del móvil",
+            "💼 Trabajo"
+        ],
+        "about": "Para analizar documentos, revisar código y resolver tareas de varios pasos. También entiende fotos y audio.",
+        "tier": 4,
+        "sha256": "5fe10535721076d52470ace26f54952b1648fbbaf5e56f707e5432a74dc5bd1d",
+        "downloads": 1363770
+    },
+    {
+        "id": "lc-DeepSeek-R1-Distill-Qwen-1.5B",
+        "name": "DeepSeek-R1-Distill-Qwen-1.5B",
+        "repo": "litert-community/DeepSeek-R1-Distill-Qwen-1.5B",
+        "file": "DeepSeek-R1-Distill-Qwen-1.5B_multi-prefill-seq_q8_ekv4096.litertlm",
+        "bytes": 1833451520,
+        "minRamGb": 4.133522432,
+        "tagline": "Piensa antes de responder",
+        "thinking": true,
+        "tags": [
+            "🧠 Razona"
+        ],
+        "about": "Para comparar opciones y resolver problemas de varios pasos.",
+        "tier": 2,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "69b35f01759eed765641ab4af589bbe98131fd2825662a086d9037409b8c1295",
+        "downloads": 85197
+    },
+    {
+        "id": "lc-DeepSeek-R1-Distill-Qwen-7B",
+        "name": "DeepSeek-R1-Distill-Qwen-7B",
+        "repo": "litert-community/DeepSeek-R1-Distill-Qwen-7B",
+        "file": "DeepSeek-R1-Distill-Qwen-7B_q4_block32_ekv4096.litertlm",
+        "bytes": 4533698560,
+        "minRamGb": 8.453917696000001,
+        "tagline": "Piensa antes de responder",
+        "thinking": true,
+        "tags": [
+            "🧠 Razona"
+        ],
+        "about": "Para comparar opciones y resolver problemas de varios pasos.",
+        "tier": 4,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "095880100e5af6261beab2f5d0ac8b79b48417714c862b0295e62f5da7a914ec",
+        "downloads": 1921
+    },
+    {
+        "id": "lc-Falcon-H1-0.5B-Instruct",
+        "name": "Falcon-H1-0.5B-Instruct",
+        "repo": "litert-community/Falcon-H1-0.5B-Instruct",
+        "file": "Falcon-H1-0.5B-Instruct_int8.litertlm",
+        "bytes": 650362880,
+        "minRamGb": 2.240580608,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "⚡ Rápido",
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "0a17dd7b19b9f77df89e1dd28ecdd47a8a2e0615c300fc31ed3a32635238b7d0",
+        "downloads": 696
+    },
+    {
+        "id": "lc-Falcon-H1-1.5B-Deep-Instruct",
+        "name": "Falcon-H1-1.5B-Deep-Instruct",
+        "repo": "litert-community/Falcon-H1-1.5B-Deep-Instruct",
+        "file": "Falcon-H1-1.5B-Deep-Instruct_int8.litertlm",
+        "bytes": 1833449984,
+        "minRamGb": 4.1335199744,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 2,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "c0124f101abae080bb650457a338b924112f07314db3e9a75469b004b3ca87aa",
+        "downloads": 982
+    },
+    {
+        "id": "lc-Falcon-H1-1.5B-Instruct",
+        "name": "Falcon-H1-1.5B-Instruct",
+        "repo": "litert-community/Falcon-H1-1.5B-Instruct",
+        "file": "Falcon-H1-1.5B-Instruct_int8.litertlm",
+        "bytes": 1725583360,
+        "minRamGb": 3.960933376,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 2,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "a37aea1d73360a1c6aeb112939e9fa8b514f21ce2ef8ceb188da9e45fbd397ec",
+        "downloads": 295
+    },
+    {
+        "id": "lc-Falcon-H1-3B-Instruct",
+        "name": "Falcon-H1-3B-Instruct",
+        "repo": "litert-community/Falcon-H1-3B-Instruct",
+        "file": "Falcon-H1-3B-Instruct_int8.litertlm",
+        "bytes": 3385480192,
+        "minRamGb": 6.616768307200001,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 3,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "af51b695808185329ad4343a95a3895de64517935b488e0cfe7b7e6dd7251b2e",
+        "downloads": 399
+    },
+    {
+        "id": "lc-Falcon-H1-Tiny-R-0.6B",
+        "name": "Falcon-H1-Tiny-R-0.6B",
+        "repo": "litert-community/Falcon-H1-Tiny-R-0.6B",
+        "file": "Falcon-H1-Tiny-R-0.6B_int8.litertlm",
+        "bytes": 873512960,
+        "minRamGb": 2.597620736,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "⚡ Rápido",
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "c265a853c19dc0d3ed737d6a32668fb8814a3eb1e377a3bee6eff85f04c5e909",
+        "downloads": 427
+    },
+    {
+        "id": "lc-Falcon-H1R-7B",
+        "name": "Falcon-H1R-7B",
+        "repo": "litert-community/Falcon-H1R-7B",
+        "file": "Falcon-H1R-7B_int4.litertlm",
+        "bytes": 4689166336,
+        "minRamGb": 8.702666137600001,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 4,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "d095f0806c707bc6ae73b902f5bf265a11c91d1b69c6ef288fd2ea5a4df79804",
+        "downloads": 599
+    },
+    {
+        "id": "lc-InternVL3-1B",
+        "name": "InternVL3-1B",
+        "repo": "litert-community/InternVL3-1B",
+        "file": "InternVL3-1B.litertlm",
+        "bytes": 738902016,
+        "minRamGb": 2.3822432256,
+        "tagline": "Multimodal: entiende imágenes",
+        "vision": true,
+        "tags": [
+            "📷 Ve fotos",
+            "⚡ Rápido"
+        ],
+        "about": "Para describir fotos y responder preguntas sobre lo que se ve.",
+        "tier": 2,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "6ab8028669a549823fca784a622f980c36bd4414242af86ee96409344f597e26",
+        "downloads": 438
+    },
+    {
+        "id": "lc-InternVL3-2B",
+        "name": "InternVL3-2B",
+        "repo": "litert-community/InternVL3-2B",
+        "file": "InternVL3-2B.litertlm",
+        "bytes": 1431420928,
+        "minRamGb": 3.4902734848000003,
+        "tagline": "Multimodal: entiende imágenes",
+        "vision": true,
+        "tags": [
+            "📷 Ve fotos"
+        ],
+        "about": "Para describir fotos y responder preguntas sobre lo que se ve.",
+        "tier": 2,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "5302075056b91b0d6e1c43faff9006dea658a3458ab763ae7fa25d5b2dc59523",
+        "downloads": 480
+    },
+    {
+        "id": "lc-InternVL3_5-1B",
+        "name": "InternVL3 5-1B",
+        "repo": "litert-community/InternVL3_5-1B",
+        "file": "model.litertlm",
+        "bytes": 819838976,
+        "minRamGb": 2.5117423616,
+        "tagline": "Multimodal: entiende imágenes",
+        "vision": true,
+        "tags": [
+            "📷 Ve fotos",
+            "⚡ Rápido"
+        ],
+        "about": "Para describir fotos y responder preguntas sobre lo que se ve.",
+        "tier": 2,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "f861075ddc32895ae9e3f395889e0eba25ab99afd3a9596041ca3d1737cbd689",
+        "downloads": 4077
+    },
+    {
+        "id": "lc-InternVL3_5-2B",
+        "name": "InternVL3 5-2B",
+        "repo": "litert-community/InternVL3_5-2B",
+        "file": "model.litertlm",
+        "bytes": 1615527936,
+        "minRamGb": 3.7848446976000005,
+        "tagline": "Multimodal: entiende imágenes",
+        "vision": true,
+        "tags": [
+            "📷 Ve fotos"
+        ],
+        "about": "Para describir fotos y responder preguntas sobre lo que se ve.",
+        "tier": 2,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "1d36c24cd4e8380cf1655ba5d873f36575552e00e4e2a44312b6034a5573a182",
+        "downloads": 304
+    },
+    {
+        "id": "lc-InternVL3_5-4B",
+        "name": "InternVL3 5-4B",
+        "repo": "litert-community/InternVL3_5-4B",
+        "file": "model.litertlm",
+        "bytes": 2995159040,
+        "minRamGb": 5.992254464,
+        "tagline": "Multimodal: entiende imágenes",
+        "vision": true,
+        "tags": [
+            "📷 Ve fotos"
+        ],
+        "about": "Para describir fotos y responder preguntas sobre lo que se ve.",
+        "tier": 3,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "c003add636b99b83208221d297ad056e950148af582a6741b151a1f53f14f413",
+        "downloads": 283
+    },
+    {
+        "id": "lc-LFM2-2.6B",
+        "name": "LFM2-2.6B",
+        "repo": "litert-community/LFM2-2.6B",
+        "file": "LFM2-2.6B_int4.litertlm",
+        "bytes": 1530200064,
+        "minRamGb": 3.6483201024000005,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 3,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "7fd5dc3f31f6dcddf9ceaad02c0dee90195e65c431b45668e7d238fe10428879",
+        "downloads": 992
+    },
+    {
+        "id": "lc-LFM2-700M",
+        "name": "LFM2-700M",
+        "repo": "litert-community/LFM2-700M",
+        "file": "LFM2-700M_int4.litertlm",
+        "bytes": 481099776,
+        "minRamGb": 1.9697596416,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "⚡ Rápido",
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "cde1ef6d6c0e9e52c81c376b9cc4a6b04ff3f34cf95597b85db16992f86939c4",
+        "downloads": 974
+    },
+    {
+        "id": "lc-LFM2.5-1.2B-Instruct",
+        "name": "LFM2.5-1.2B-Instruct",
+        "repo": "litert-community/LFM2.5-1.2B-Instruct",
+        "file": "LFM2.5-1.2B-Instruct_int4.litertlm",
+        "bytes": 736015744,
+        "minRamGb": 2.3776251904,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "⚡ Rápido",
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 2,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "e904729a8a8a0160658cb7cd22992e270a0547c05cc45b08c47ece5c0e29425b",
+        "downloads": 5056
+    },
+    {
+        "id": "lc-LFM2.5-1.2B-JP",
+        "name": "LFM2.5-1.2B-JP",
+        "repo": "litert-community/LFM2.5-1.2B-JP",
+        "file": "LFM2.5-1.2B-JP_int4.litertlm",
+        "bytes": 736083968,
+        "minRamGb": 2.3777343488,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "🇯🇵 Japonés",
+            "⚡ Rápido"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 2,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "30b9c28dbcfd63d32cda5e170ad093596b4e25cb6f8651b11bec08f85df7a301",
+        "downloads": 1509
+    },
+    {
+        "id": "lc-LFM2.5-1.2B-JP-202606",
+        "name": "LFM2.5-1.2B-JP-202606",
+        "repo": "litert-community/LFM2.5-1.2B-JP-202606",
+        "file": "LFM2.5-1.2B-JP-202606_int8_ekv2048.litertlm",
+        "bytes": 1214513152,
+        "minRamGb": 3.1432210432000005,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "🇯🇵 Japonés"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 2,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "d9dd8077bb4777bcd28e9ddeb5e68828eb5b88b13d479aa45ecc3da5324f6a82",
+        "downloads": 104
+    },
+    {
+        "id": "lc-LFM2.5-1.2B-Thinking",
+        "name": "LFM2.5-1.2B-Thinking",
+        "repo": "litert-community/LFM2.5-1.2B-Thinking",
+        "file": "LFM2.5-1.2B-Thinking_int4.litertlm",
+        "bytes": 736083968,
+        "minRamGb": 2.3777343488,
+        "tagline": "Piensa antes de responder",
+        "thinking": true,
+        "tags": [
+            "🧠 Razona",
+            "⚡ Rápido"
+        ],
+        "about": "Para comparar opciones y resolver problemas de varios pasos.",
+        "tier": 2,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "d5e0491428e225027d79c4790443e5cbb3551f6898fb8b03b965da0c0ff2329b",
+        "downloads": 1738
+    },
+    {
+        "id": "lc-LFM2.5-2.6B",
+        "name": "LFM2.5-2.6B",
+        "repo": "litert-community/LFM2.5-2.6B",
+        "file": "LFM2.5-2.6B_int4.litertlm",
+        "bytes": 1668251648,
+        "minRamGb": 3.8692026368,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 3,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "9df81c4ebe93f0a2bf227c5c071e7ed39098ea176febc4703d1f74dc533af88a",
+        "downloads": 1965
+    },
+    {
+        "id": "lc-LFM2.5-230M",
+        "name": "LFM2.5-230M",
+        "repo": "litert-community/LFM2.5-230M",
+        "file": "LFM2.5-230M_int4.litertlm",
+        "bytes": 176816128,
+        "minRamGb": 1.4829058048,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "⚡ Rápido",
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "edca94b195d5d2e88a6066d219df5168a619c92b63e81958e6efc4a03e335b21",
+        "downloads": 2305
+    },
+    {
+        "id": "lc-LFM2.5-350M",
+        "name": "LFM2.5-350M",
+        "repo": "litert-community/LFM2.5-350M",
+        "file": "LFM2.5-350M_int4.litertlm",
+        "bytes": 248053760,
+        "minRamGb": 1.596886016,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "⚡ Rápido",
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "5abcf699ce75520e56fc263846d3f3c5139ca2a59719f170e9acbcdebd537fe5",
+        "downloads": 1803
+    },
+    {
+        "id": "lc-LFM2.5-Audio-1.5B",
+        "name": "LFM2.5-Audio-1.5B",
+        "repo": "litert-community/LFM2.5-Audio-1.5B",
+        "file": "LFM2.5-Audio-1.5B_int8_ekv2048.litertlm",
+        "bytes": 1468764160,
+        "minRamGb": 3.5500226560000003,
+        "tagline": "Multimodal: entiende audio",
+        "audio": true,
+        "tags": [
+            "🎙️ Oye audio"
+        ],
+        "about": "Para resumir notas de voz y responder preguntas sobre grabaciones.",
+        "tier": 2,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "c3bdb87ac05b8b69db4b79c10a4eb1f953c7f34e24fba67e0e09e7b57d95f2ca",
+        "downloads": 386
+    },
+    {
+        "id": "lc-LFM2.5-Audio-1.5B-JP",
+        "name": "LFM2.5-Audio-1.5B-JP",
+        "repo": "litert-community/LFM2.5-Audio-1.5B-JP",
+        "file": "LFM2.5-Audio-1.5B-JP_int8_ekv2048.litertlm",
+        "bytes": 1468764160,
+        "minRamGb": 3.5500226560000003,
+        "tagline": "Multimodal: entiende audio",
+        "audio": true,
+        "tags": [
+            "🎙️ Oye audio",
+            "🇯🇵 Japonés"
+        ],
+        "about": "Para resumir notas de voz y responder preguntas sobre grabaciones.",
+        "tier": 2,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "025acd9f229c742f3168570f203a43a2099d3be5126e2c44b50650cd5de84837",
+        "downloads": 274
+    },
+    {
+        "id": "lc-LFM3-1.7B-LiteRT",
+        "name": "LFM3-1.7B",
+        "repo": "litert-community/LFM3-1.7B-LiteRT",
+        "file": "LFM3-1.7B_mixed_int4_ekv2048.litertlm",
+        "bytes": 1441677312,
+        "minRamGb": 3.5066836992,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 2,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "309897ee0d757f68bb9026c2a18c0379bbfad7d7c4161b556b484ed129d0ade3",
+        "downloads": 4049
+    },
+    {
+        "id": "lc-LFM3-Audio-2B-LiteRT",
+        "name": "LFM3-Audio-2B",
+        "repo": "litert-community/LFM3-Audio-2B-LiteRT",
+        "file": "LFM3-Audio-2B_int8_ekv2048.litertlm",
+        "bytes": 2027810816,
+        "minRamGb": 4.444497305600001,
+        "tagline": "Ve y oye: multimodal completo",
+        "vision": true,
+        "audio": true,
+        "tags": [
+            "📷 Ve fotos",
+            "🎙️ Transcribe"
+        ],
+        "about": "Para hacer preguntas sobre fotos y notas de voz.",
+        "tier": 2,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "a5bfc8faa751f5ff7ff8dda0353f66d7335d6bcd4c2e1396f703be38c2275999",
+        "downloads": 1561
+    },
+    {
+        "id": "lc-LFM3-Omni-2B-LiteRT",
+        "name": "LFM3-Omni-2B",
+        "repo": "litert-community/LFM3-Omni-2B-LiteRT",
+        "file": "LFM3-Omni-2B_int8_ekv2048.litertlm",
+        "bytes": 2733895680,
+        "minRamGb": 5.574233088,
+        "tagline": "Ve y oye: multimodal completo",
+        "vision": true,
+        "audio": true,
+        "tags": [
+            "📷 Ve fotos",
+            "🎙️ Oye audio"
+        ],
+        "about": "Para hacer preguntas sobre fotos y notas de voz.",
+        "tier": 2,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "fe080106b5304a0fdcda2ec0b0f223e383ec6310a992d54994ae2ea5bb9c723b",
+        "downloads": 835
+    },
+    {
+        "id": "lc-MiniCPM-V-4.7-1B",
+        "name": "MiniCPM-V-4.7-1B",
+        "repo": "litert-community/MiniCPM-V-4.7-1B",
+        "file": "MiniCPM-V-4.7-1B_int8.litertlm",
+        "bytes": 1221623648,
+        "minRamGb": 3.1545978368,
+        "tagline": "Multimodal: entiende imágenes",
+        "vision": true,
+        "tags": [
+            "📷 Ve fotos"
+        ],
+        "about": "Para describir fotos y responder preguntas sobre lo que se ve.",
+        "tier": 2,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "92d7d2e57b9d9bf9b3cba2cdcb2434578a0168721c06fa224dc75755701aad2a",
+        "downloads": 2045
+    },
+    {
+        "id": "lc-Ministral-3-3B-Instruct-2512",
+        "name": "Ministral-3-3B-Instruct-2512",
+        "repo": "litert-community/Ministral-3-3B-Instruct-2512",
+        "file": "Ministral-3-3B-Instruct-2512_q4_block32_ekv4096.litertlm",
+        "bytes": 2342895616,
+        "minRamGb": 4.9486329856,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 3,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "2e01bdbef438c1a57da21cfc9c040b271b563c0f77b8b7d1907a6154f962d0f1",
+        "downloads": 2598
+    },
+    {
+        "id": "lc-Ministral-3-3B-Reasoning-2512",
+        "name": "Ministral-3-3B-Reasoning-2512",
+        "repo": "litert-community/Ministral-3-3B-Reasoning-2512",
+        "file": "model.litertlm",
+        "bytes": 2342895616,
+        "minRamGb": 4.9486329856,
+        "tagline": "Piensa antes de responder",
+        "thinking": true,
+        "tags": [
+            "🧠 Razona"
+        ],
+        "about": "Para comparar opciones y resolver problemas de varios pasos.",
+        "tier": 3,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "344b9f7d74c0036f0ed4081a4ee310bfcd3f4daa71bfd25340c06b589d3ebbc4",
+        "downloads": 260
+    },
+    {
+        "id": "lc-Ministral-3-8B-Instruct-2512",
+        "name": "Ministral-3-8B-Instruct-2512",
+        "repo": "litert-community/Ministral-3-8B-Instruct-2512",
+        "file": "Ministral-3-8B-Instruct-2512_int4.litertlm",
+        "bytes": 5039210496,
+        "minRamGb": 9.2627367936,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 4,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "1a7bcdb55f762dbd695e8108160132b1ee04547422872a52bc971f9876a402f6",
+        "downloads": 380
+    },
+    {
+        "id": "lc-NVIDIA-Nemotron-3.5-Bolt-E4B",
+        "name": "NVIDIA-Nemotron-3.5-Bolt-E4B",
+        "repo": "litert-community/NVIDIA-Nemotron-3.5-Bolt-E4B",
+        "file": "NVIDIA-Nemotron-3.5-Bolt-E4B_int4.litertlm",
+        "bytes": 4404805632,
+        "minRamGb": 8.2476890112,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 3,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "aaa6f232d03ead39a799296b31b68f6f281a5ed443e692cc5bc5228af817a2c8",
+        "downloads": 1140
+    },
+    {
+        "id": "lc-NVIDIA-Nemotron-Nano-9B-v2",
+        "name": "NVIDIA-Nemotron-Nano-9B-v2",
+        "repo": "litert-community/NVIDIA-Nemotron-Nano-9B-v2",
+        "file": "NVIDIA-Nemotron-Nano-9B-v2_int4.litertlm",
+        "bytes": 5592629248,
+        "minRamGb": 10.148206796799998,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 4,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "82fb2908775746754020a79f8a2a6cf8f806fbb7757c5e1d2ccdb3cf729d99a6",
+        "downloads": 601
+    },
+    {
+        "id": "lc-Nemotron-3-Nano-30B-A3B",
+        "name": "Nemotron-3-Nano-30B-A3B",
+        "repo": "litert-community/Nemotron-3-Nano-30B-A3B",
+        "file": "nemotron3_nano_30b_a3b_int4_ekv2048.litertlm",
+        "bytes": 17844203904,
+        "minRamGb": 29.750726246400003,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 3,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "3045a02a7814e56580d8b9f10da8e62d2cd00d068915469804016c83f6a365da",
+        "downloads": 501
+    },
+    {
+        "id": "lc-Nemotron-3-Nano-4B",
+        "name": "Nemotron-3-Nano-4B",
+        "repo": "litert-community/Nemotron-3-Nano-4B",
+        "file": "Nemotron-3-Nano-4B_int8.litertlm",
+        "bytes": 4126734336,
+        "minRamGb": 7.802774937600001,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 3,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "5e1060248e9292544c2d737b06cdd2b7a244c500b09fe8755372e09c4be7494b",
+        "downloads": 266
+    },
+    {
+        "id": "lc-Nemotron-3-Super-120B-A12B",
+        "name": "Nemotron-3-Super-120B-A12B",
+        "repo": "litert-community/Nemotron-3-Super-120B-A12B",
+        "file": "nemotron3_super_120b_a12b_mixed_int4_ekv4096.litertlm",
+        "bytes": 68170300288,
+        "minRamGb": 110.27248046080003,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 4,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "31f75ebd57efc1395588afa2ff7560ddaec2518156ae0f034e6740b45432aea1",
+        "downloads": 217
+    },
+    {
+        "id": "lc-OLMo-2-1B-Instruct",
+        "name": "OLMo-2-1B-Instruct",
+        "repo": "litert-community/OLMo-2-1B-Instruct",
+        "file": "OLMo-2-1B-Instruct_q4_block32_ekv4096.litertlm",
+        "bytes": 933789696,
+        "minRamGb": 2.6940635135999997,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "⚡ Rápido",
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 2,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "625bacab866b2802524d758cfa16533d47d7a573b81b72087f257b88bff4e17f",
+        "downloads": 612
+    },
+    {
+        "id": "lc-Olmo-3-7B-Think",
+        "name": "Olmo-3-7B-Think",
+        "repo": "litert-community/Olmo-3-7B-Think",
+        "file": "Olmo-3-7B-Think_int4.litertlm",
+        "bytes": 4309524480,
+        "minRamGb": 8.095239168,
+        "tagline": "Piensa antes de responder",
+        "thinking": true,
+        "tags": [
+            "🧠 Razona"
+        ],
+        "about": "Para comparar opciones y resolver problemas de varios pasos.",
+        "tier": 4,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "0c14dd6142a1337b4e1589ae437e0f4893023b504f61d3861d406b8e5ca1096e",
+        "downloads": 515
+    },
+    {
+        "id": "lc-Phi-3-mini-4k-instruct",
+        "name": "Phi-3-mini-4k-instruct",
+        "repo": "litert-community/Phi-3-mini-4k-instruct",
+        "file": "phi3_mini_4k_instruct_int8.litertlm",
+        "bytes": 3848159232,
+        "minRamGb": 7.3570547712000005,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 3,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "f997586cf635d3dbadde8aa46109e2c50cab530eecea9feb507abb60891cf4c6",
+        "downloads": 72
+    },
+    {
+        "id": "lc-Phi-4-mini-instruct",
+        "name": "Phi-4-mini-instruct",
+        "repo": "litert-community/Phi-4-mini-instruct",
+        "file": "Phi-4-mini-instruct_multi-prefill-seq_q8_ekv4096.litertlm",
+        "bytes": 3910090752,
+        "minRamGb": 7.4561452032,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 3,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "7764d4deb53800578307be33039476b38a6c370fff71bedb3c0552563e23ab02",
+        "downloads": 22640
+    },
+    {
+        "id": "lc-Phi-4-mini-reasoning",
+        "name": "Phi-4-mini-reasoning",
+        "repo": "litert-community/Phi-4-mini-reasoning",
+        "file": "model.litertlm",
+        "bytes": 2784198656,
+        "minRamGb": 5.654717849600001,
+        "tagline": "Piensa antes de responder",
+        "thinking": true,
+        "tags": [
+            "🧠 Razona"
+        ],
+        "about": "Para comparar opciones y resolver problemas de varios pasos.",
+        "tier": 3,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "a622b76c3f80a1d58ec91a3f006acc490fde073850133817d77daba94f2f14d2",
+        "downloads": 1487
+    },
+    {
+        "id": "lc-Qwen2-0.5B-Instruct",
+        "name": "Qwen2-0.5B-Instruct",
+        "repo": "litert-community/Qwen2-0.5B-Instruct",
+        "file": "Qwen2_0.5B_Instruct.litertlm",
+        "bytes": 647377840,
+        "minRamGb": 2.235804544,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "⚡ Rápido",
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "0f01cc004b8eb62b92ba6be85ed05a248ba0d2f78af94c4949b313eccfb4c157",
+        "downloads": 754
+    },
+    {
+        "id": "lc-Qwen2-1.5B-Instruct",
+        "name": "Qwen2-1.5B-Instruct",
+        "repo": "litert-community/Qwen2-1.5B-Instruct",
+        "file": "Qwen2_1.5B_Instruct.litertlm",
+        "bytes": 1802843056,
+        "minRamGb": 4.0845488896,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 2,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "f0009d992f962157ee7164e7bf93d16229992fbb4ffe4ee055d0da47f189ad62",
+        "downloads": 344
+    },
+    {
+        "id": "lc-Qwen2.5-Coder-1.5B-Instruct",
+        "name": "Qwen2.5-Coder-1.5B-Instruct",
+        "repo": "litert-community/Qwen2.5-Coder-1.5B-Instruct",
+        "file": "Qwen2.5-Coder-1.5B-Instruct_int4.litertlm",
+        "bytes": 1118076928,
+        "minRamGb": 2.9889230848,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💻 Programar"
+        ],
+        "about": "Para explicar código, proponer ejemplos y revisar errores.",
+        "tier": 2,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "289e5071b2b92218f97d2503cd35160c30e06693c39c7afb7447711c42dd0e30",
+        "downloads": 1497
+    },
+    {
+        "id": "lc-Qwen2.5-Coder-3B-Instruct",
+        "name": "Qwen2.5-Coder-3B-Instruct",
+        "repo": "litert-community/Qwen2.5-Coder-3B-Instruct",
+        "file": "Qwen2.5_Coder_3B_It.litertlm",
+        "bytes": 3433083824,
+        "minRamGb": 6.692934118400001,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💻 Programar"
+        ],
+        "about": "Para explicar código, proponer ejemplos y revisar errores.",
+        "tier": 3,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "78d23da074383f52f852b945b8090870e6c9dded02a842f535ee3ccb9e2874f3",
+        "downloads": 3379
+    },
+    {
+        "id": "lc-Qwen3-0.6B-int4",
+        "name": "Qwen3-0.6B-int4",
+        "repo": "litert-community/Qwen3-0.6B-int4",
+        "file": "qwen3_0.6b_nothink_q4_block32_ekv1280.litertlm",
+        "bytes": 347251840,
+        "minRamGb": 1.755602944,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "⚡ Rápido",
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "2df6821ec12702dafd33915e7a1a1adc7c4b053f3672fd9555dfaf3a114c4139",
+        "downloads": 7809
+    },
+    {
+        "id": "lc-Qwen3-1.7B",
+        "name": "Qwen3-1.7B",
+        "repo": "litert-community/Qwen3-1.7B",
+        "file": "Qwen3_1.7B.litertlm",
+        "bytes": 1754890240,
+        "minRamGb": 4.007824384,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 2,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "e40599625f3e446d6522674586a40566d6a3a117af608f6e9ea46ac86d326461",
+        "downloads": 21610
+    },
+    {
+        "id": "lc-Qwen3-14B",
+        "name": "Qwen3-14B",
+        "repo": "litert-community/Qwen3-14B",
+        "file": "qwen3_14b_mixed_int4.litertlm",
+        "bytes": 8655863808,
+        "minRamGb": 15.049382092799998,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 4,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "71de7d58f1b46a3fcba2f7bb700ebcc3c3715877d9a7028d93dd1bcd89bbe946",
+        "downloads": 2302
+    },
+    {
+        "id": "lc-Qwen3-30B-A3B",
+        "name": "Qwen3-30B-A3B",
+        "repo": "litert-community/Qwen3-30B-A3B",
+        "file": "qwen3_30b_a3b_mixed_int4_ekv2048.litertlm",
+        "bytes": 20650316480,
+        "minRamGb": 34.240506368000005,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 3,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "2307254abf4ff3afe5d8bf786b41fa28706c91f75a00189a694739e8165141be",
+        "downloads": 283
+    },
+    {
+        "id": "lc-Qwen3-32B",
+        "name": "Qwen3-32B",
+        "repo": "litert-community/Qwen3-32B",
+        "file": "qwen3_32b_mixed_int4_ekv4096.litertlm",
+        "bytes": 19565297664,
+        "minRamGb": 32.504476262400004,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 4,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "fa31185567195efb9531fa07906535f98efaa8ef702867166b56a1d74833d087",
+        "downloads": 249
+    },
+    {
+        "id": "lc-Qwen3-4B",
+        "name": "Qwen3-4B",
+        "repo": "litert-community/Qwen3-4B",
+        "file": "qwen3_4b_mixed_int4.litertlm",
+        "bytes": 2272935936,
+        "minRamGb": 4.8366974976,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 3,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "4877b236f09c0b519958612afeb3c6fc6575c7ce56080d0d3a5406150e0ff9ce",
+        "downloads": 9317
+    },
+    {
+        "id": "lc-Qwen3-4B-Instruct-2507",
+        "name": "Qwen3-4B-Instruct-2507",
+        "repo": "litert-community/Qwen3-4B-Instruct-2507",
+        "file": "qwen3_4b_instruct_2507_mixed_int4.litertlm",
+        "bytes": 2659057664,
+        "minRamGb": 5.4544922624000005,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 3,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "9e48b165836256f5344d9d044930607b9c47f6ef34e27f82e96881664f3ba2fd",
+        "downloads": 4072
+    },
+    {
+        "id": "lc-Qwen3-4B-Thinking-2507",
+        "name": "Qwen3-4B-Thinking-2507",
+        "repo": "litert-community/Qwen3-4B-Thinking-2507",
+        "file": "model.litertlm",
+        "bytes": 2477211648,
+        "minRamGb": 5.1635386368,
+        "tagline": "Piensa antes de responder",
+        "thinking": true,
+        "tags": [
+            "🧠 Razona"
+        ],
+        "about": "Para comparar opciones y resolver problemas de varios pasos.",
+        "tier": 3,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "b752f3da6cb445e65ff12829319a620f4309f21775a6353e985bb8321551b5b8",
+        "downloads": 3440
+    },
+    {
+        "id": "lc-Qwen3-8B",
+        "name": "Qwen3-8B",
+        "repo": "litert-community/Qwen3-8B",
+        "file": "qwen3_8b_mixed_int4.litertlm",
+        "bytes": 4887412736,
+        "minRamGb": 9.0198603776,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 4,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "cb4e6d0de4bbf6656d177812cf0c6a983967dedd17e7f88e84b901c3a9862a42",
+        "downloads": 2644
+    },
+    {
+        "id": "lc-Qwen3-ASR-0.6B",
+        "name": "Qwen3-ASR-0.6B",
+        "repo": "litert-community/Qwen3-ASR-0.6B",
+        "file": "qwen3_asr_0.6b_5s_i8.litertlm",
+        "bytes": 959627232,
+        "minRamGb": 2.7354035712,
+        "tagline": "Multimodal: entiende audio",
+        "audio": true,
+        "tags": [
+            "🎙️ Transcribe",
+            "⚡ Rápido"
+        ],
+        "about": "Para pasar notas de voz y grabaciones a texto.",
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "d4444d51f0c08142f57e16097673150f3ea02900a00b29a58a41f6e7578db251",
+        "downloads": 2601
+    },
+    {
+        "id": "lc-Qwen3-ASR-1.7B",
+        "name": "Qwen3-ASR-1.7B",
+        "repo": "litert-community/Qwen3-ASR-1.7B",
+        "file": "Qwen3-ASR-1.7B.litertlm",
+        "bytes": 2693267456,
+        "minRamGb": 5.509227929600001,
+        "tagline": "Multimodal: entiende audio",
+        "audio": true,
+        "tags": [
+            "🎙️ Transcribe"
+        ],
+        "about": "Para pasar notas de voz y grabaciones a texto.",
+        "tier": 2,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "a10efff25e2c7c7645d023cba19776aec77fa7ef5d87e0d6e10f4a4a37dfc8af",
+        "downloads": 2460
+    },
+    {
+        "id": "lc-Qwen3-Coder-30B-A3B-Instruct",
+        "name": "Qwen3-Coder-30B-A3B-Instruct",
+        "repo": "litert-community/Qwen3-Coder-30B-A3B-Instruct",
+        "file": "qwen3_coder_30b_a3b_mixed_int4_ekv2048.litertlm",
+        "bytes": 20650152640,
+        "minRamGb": 34.24024422400001,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💻 Programar"
+        ],
+        "about": "Para explicar código, proponer ejemplos y revisar errores.",
+        "tier": 3,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "e8b89c04d41f565f8b15ae4a2cd23c369f6ae86c46365b33225669a14484af5c",
+        "downloads": 289
+    },
+    {
+        "id": "lc-Qwen3.5-0.8B",
+        "name": "Qwen3.5-0.8B",
+        "repo": "litert-community/Qwen3.5-0.8B",
+        "file": "Qwen3.5-0.8B_mixed48_h1024.litertlm",
+        "bytes": 486539264,
+        "minRamGb": 1.9784628224,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "⚡ Rápido",
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "61c65dbcaa86461184df1b60a82941c5d3e65fb535411d1b2192ccf222e98b35",
+        "downloads": 11008
+    },
+    {
+        "id": "lc-Qwen3.5-122B-A10B",
+        "name": "Qwen3.5-122B-A10B",
+        "repo": "litert-community/Qwen3.5-122B-A10B",
+        "file": "qwen35_122b_a10b_mixed_int4_ekv4096.litertlm",
+        "bytes": 81146537728,
+        "minRamGb": 131.0344603648,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 4,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "f6d5d1db8c705ff75ce9032ef853a7c28f7d2ea3d55958ae98b42db5715b5d33",
+        "downloads": 520
+    },
+    {
+        "id": "lc-Qwen3.5-2B",
+        "name": "Qwen3.5-2B",
+        "repo": "litert-community/Qwen3.5-2B",
+        "file": "Qwen3.5-2B_int8.litertlm",
+        "bytes": 2119843840,
+        "minRamGb": 4.591750144000001,
+        "tagline": "Multimodal: entiende imágenes",
+        "vision": true,
+        "tags": [
+            "📷 Ve fotos"
+        ],
+        "about": "Para describir fotos y responder preguntas sobre lo que se ve.",
+        "tier": 2,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "c2438cb9c050220e667366b4beeca4daac56e693b226420674f53fc40f007c49",
+        "downloads": 10664
+    },
+    {
+        "id": "lc-Qwen3.5-35B-A3B",
+        "name": "Qwen3.5-35B-A3B",
+        "repo": "litert-community/Qwen3.5-35B-A3B",
+        "file": "qwen35_35b_a3b_mixed_int4_cpu_ekv4096.litertlm",
+        "bytes": 27607274288,
+        "minRamGb": 45.371638860800005,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 3,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "76493b2885e5a999c35d39f97138fee2ae4ee4249051699c888da59ef30e0f4e",
+        "downloads": 401
+    },
+    {
+        "id": "lc-Qwen3.5-4B",
+        "name": "Qwen3.5-4B",
+        "repo": "litert-community/Qwen3.5-4B",
+        "file": "Qwen3.5-4B_mixed_int4.litertlm",
+        "bytes": 2754166784,
+        "minRamGb": 5.6066668544,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 3,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "878e5d1926ecc4930e24c62de43a7038edeeb0c57446231086b139892984a5fd",
+        "downloads": 12044
+    },
+    {
+        "id": "lc-Qwen3.5-9B",
+        "name": "Qwen3.5-9B",
+        "repo": "litert-community/Qwen3.5-9B",
+        "file": "Qwen3.5-9B_mixed_int4.litertlm",
+        "bytes": 6060425216,
+        "minRamGb": 10.8966803456,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 4,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "52261a4bf8bf8f5a9da2a55373868da7c89fa083911ea571c71744a5d88222c4",
+        "downloads": 4291
+    },
+    {
+        "id": "lc-Qwen3.6-35B-A3B",
+        "name": "Qwen3.6-35B-A3B",
+        "repo": "litert-community/Qwen3.6-35B-A3B",
+        "file": "qwen36_35b_a3b_mixed_int8_cpu_ekv4096.litertlm",
+        "bytes": 42149474608,
+        "minRamGb": 68.63915937280001,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 3,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "8cf86608d58658bfad9bbe5907f114f6d343250e4f91fe29034cfac9dc55ca22",
+        "downloads": 978
+    },
+    {
+        "id": "lc-Qwen3.8-27B",
+        "name": "Qwen3.8-27B",
+        "repo": "litert-community/Qwen3.8-27B",
+        "file": "Qwen3.8-27B_mixed_int4.litertlm",
+        "bytes": 15379595264,
+        "minRamGb": 25.8073524224,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 4,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "c3a33a2c17b57d198849adda94298728375e4d30d5fa522b03e8a5ccb620032e",
+        "downloads": 1108
+    },
+    {
+        "id": "lc-Qwen4-35B-A3B",
+        "name": "Qwen4-35B-A3B",
+        "repo": "litert-community/Qwen4-35B-A3B",
+        "file": "qwen4-35b-a3b-q2.litertlm",
+        "bytes": 21993537536,
+        "minRamGb": 36.389660057600004,
+        "tagline": "Multimodal: entiende imágenes",
+        "vision": true,
+        "tags": [
+            "📷 Ve fotos"
+        ],
+        "about": "Para describir fotos y responder preguntas sobre lo que se ve.",
+        "tier": 3,
+        "sha256": "d3fe1ebdecf0c0c317bb3044d8df3db90b491957f538f251a5eb436513f5153e",
+        "downloads": 24651
+    },
+    {
+        "id": "lc-SmolLM2-135M-Instruct",
+        "name": "SmolLM2-135M-Instruct",
+        "repo": "litert-community/SmolLM2-135M-Instruct",
+        "file": "SmolLM2_135M_Instruct.litertlm",
+        "bytes": 142819328,
+        "minRamGb": 1.4285109247999999,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "⚡ Rápido",
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "ccdc5c85735743f081b7d44ca309cab569f76c0f2f0e8e163449a63721969c37",
+        "downloads": 3306
+    },
+    {
+        "id": "lc-SmolLM2-360M-Instruct",
+        "name": "SmolLM2-360M-Instruct",
+        "repo": "litert-community/SmolLM2-360M-Instruct",
+        "file": "SmolLM2_360M_instruct.litertlm",
+        "bytes": 373719040,
+        "minRamGb": 1.797950464,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "⚡ Rápido",
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "8e2834da211b439751af968ed650febdde5a8cb8d88bc6c1a3059f049caa5c2e",
+        "downloads": 8562
+    },
+    {
+        "id": "lc-SmolLM3-3B",
+        "name": "SmolLM3-3B",
+        "repo": "litert-community/SmolLM3-3B",
+        "file": "SmolLM3-3B_q4_block32_ekv4096.litertlm",
+        "bytes": 2004664320,
+        "minRamGb": 4.407462912,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 3,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "7ff3bf595a29cc8784d0cb6f68325922e70c2e5f3ac2e0050eb6a0bd5290468c",
+        "downloads": 6445
+    },
+    {
+        "id": "lc-SmolVLM2-2.2B",
+        "name": "SmolVLM2-2.2B",
+        "repo": "litert-community/SmolVLM2-2.2B",
+        "file": "SmolVLM2-2.2B.litertlm",
+        "bytes": 1511391232,
+        "minRamGb": 3.6182259712000002,
+        "tagline": "Multimodal: entiende imágenes",
+        "vision": true,
+        "tags": [
+            "📷 Ve fotos"
+        ],
+        "about": "Para describir fotos y responder preguntas sobre lo que se ve.",
+        "tier": 2,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "192e2aa412fb741acb040343d5b80b4785a57d5ffca2f085f7a49dd4b5dc72a7",
+        "downloads": 481
+    },
+    {
+        "id": "lc-SmolVLM2-500M",
+        "name": "SmolVLM2-500M",
+        "repo": "litert-community/SmolVLM2-500M",
+        "file": "SmolVLM2-500M.litertlm",
+        "bytes": 363085824,
+        "minRamGb": 1.7809373184,
+        "tagline": "Multimodal: entiende imágenes",
+        "vision": true,
+        "tags": [
+            "📷 Ve fotos",
+            "⚡ Rápido"
+        ],
+        "about": "Para describir fotos y responder preguntas sobre lo que se ve.",
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "7b432bbc0a5c54ba15ecb2f039a7711c1cfb1fe38badec01397a076b5043f74e",
+        "downloads": 2344
+    },
+    {
+        "id": "lc-gemma-4-12B-it-litert-lm",
+        "name": "gemma-4-12B-it",
+        "repo": "litert-community/gemma-4-12B-it-litert-lm",
+        "file": "gemma-4-12B-it.litertlm",
+        "bytes": 6883278368,
+        "minRamGb": 12.2132453888,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 4,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "58fd31b778ca2c21c80d634fb34fc5a89d11d563a38dfd3cbf1b40dbf252a8b6",
+        "downloads": 21790
+    },
+    {
+        "id": "lc-gemma-4-26B-A4B-it-litert-lm",
+        "name": "gemma-4-26B-A4B-it",
+        "repo": "litert-community/gemma-4-26B-A4B-it-litert-lm",
+        "file": "gemma-4-26B-A4B-it.litertlm",
+        "bytes": 16906960896,
+        "minRamGb": 28.251137433600004,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 3,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "458a7fef09df6f761e8319d6114db2993f0d858b5adc536b93bf8b51a597bc7e",
+        "downloads": 9695
+    },
+    {
+        "id": "lc-granite-3.0-1b-a400m-instruct",
+        "name": "granite-3.0-1b-a400m-instruct",
+        "repo": "litert-community/granite-3.0-1b-a400m-instruct",
+        "file": "granite-3.0-1b-a400m-instruct_int8.litertlm",
+        "bytes": 1372769280,
+        "minRamGb": 3.3964308479999996,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "6483cf848513daa45e0bab68c083517427f4ca437831460879032e3bc9825018",
+        "downloads": 198
+    },
+    {
+        "id": "lc-granite-4.0-350m-litert-lm",
+        "name": "granite-4.0-350m",
+        "repo": "litert-community/granite-4.0-350m-litert-lm",
+        "file": "granite-4.0-350m_q8_ekv1280.litertlm",
+        "bytes": 468209584,
+        "minRamGb": 1.9491353344,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "⚡ Rápido",
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "c8e9a29493f62b7c44461fb36980987c4c1454c75e95f57ba0539a8edc9dce76",
+        "downloads": 14443
+    },
+    {
+        "id": "lc-granite-4.0-h-1b",
+        "name": "granite-4.0-h-1b",
+        "repo": "litert-community/granite-4.0-h-1b",
+        "file": "granite-4.0-h-1b_int8.litertlm",
+        "bytes": 1683243008,
+        "minRamGb": 3.8931888128,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 2,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "4224bea12220dc211a1975599842e4a0c0e29f47dfdf311a5f9cc688c4bed971",
+        "downloads": 384
+    },
+    {
+        "id": "lc-granite-4.0-h-350m",
+        "name": "granite-4.0-h-350m",
+        "repo": "litert-community/granite-4.0-h-350m",
+        "file": "granite-4.0-h-350m_int8.litertlm",
+        "bytes": 436060160,
+        "minRamGb": 1.897696256,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "⚡ Rápido",
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "16fa5cce692b4b6b3809016826df9c7d336ab9943913ee32444a9a9974ea072d",
+        "downloads": 1049
+    },
+    {
+        "id": "lc-granite-4.0-micro",
+        "name": "granite-4.0-micro",
+        "repo": "litert-community/granite-4.0-micro",
+        "file": "granite-4.0-micro_int4.litertlm",
+        "bytes": 2199732224,
+        "minRamGb": 4.7195715584,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 3,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "7ae099650ece657727346a4acba8a91f66a344786086b92af3aedb5c7051b26a",
+        "downloads": 383
+    },
+    {
+        "id": "lc-granite-4.1-3b",
+        "name": "granite-4.1-3b",
+        "repo": "litert-community/granite-4.1-3b",
+        "file": "granite-4.1-3b_int4.litertlm",
+        "bytes": 2191540224,
+        "minRamGb": 4.706464358400001,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 3,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "48cf6df6547de8149b3b82a424bfcdd465e84854cac1b86208add2f6bdd6a045",
+        "downloads": 598
+    },
+    {
+        "id": "lc-granite-4.1-8b",
+        "name": "granite-4.1-8b",
+        "repo": "litert-community/granite-4.1-8b",
+        "file": "granite-4.1-8b_int4.litertlm",
+        "bytes": 5152096256,
+        "minRamGb": 9.4433540096,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 4,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "5d971b17e7a786410ef016feec0a724e3d4f4fb713909ddc4b5162f1ab4270a6",
+        "downloads": 308
+    },
+    {
+        "id": "lc-granite-4.2-3b",
+        "name": "granite-4.2-3b",
+        "repo": "litert-community/granite-4.2-3b",
+        "file": "granite-4.2-3b_int4.litertlm",
+        "bytes": 2190819328,
+        "minRamGb": 4.7053109248,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 3,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "91fd94b7b837364511aca2e701a6adfc1b955c681a4cee9e9b22d9342d7990d0",
+        "downloads": 1014
+    },
+    {
+        "id": "lc-granite-docling-258M",
+        "name": "granite-docling-258M",
+        "repo": "litert-community/granite-docling-258M",
+        "file": "granite-docling-258M.litertlm",
+        "bytes": 337952768,
+        "minRamGb": 1.7407244288000001,
+        "tagline": "Multimodal: entiende imágenes",
+        "vision": true,
+        "tags": [
+            "📄 Lee documentos",
+            "⚡ Rápido"
+        ],
+        "about": "Para leer texto en fotos de documentos y capturas.",
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "6d072ac654bf97ae55e5da21237a12a8a392ed458bb77d41fc9f9d1f327b69f5",
+        "downloads": 158
+    },
+    {
+        "id": "lc-granite-speech-5.0-2b",
+        "name": "granite-speech-5.0-2b",
+        "repo": "litert-community/granite-speech-5.0-2b",
+        "file": "granite-speech-5.0-2b_ekv2048.litertlm",
+        "bytes": 2824472576,
+        "minRamGb": 5.7191561216,
+        "tagline": "Multimodal: entiende audio",
+        "audio": true,
+        "tags": [
+            "🎙️ Transcribe"
+        ],
+        "about": "Para pasar notas de voz y grabaciones a texto.",
+        "tier": 2,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "9f4d3dae0cb7b7d5abfdf0fc1ac9840ab01b546ad6c39e85a1011eee8ce5fe50",
+        "downloads": 602
+    },
+    {
+        "id": "qwen2.5-1.5b",
+        "name": "Qwen2.5 1.5B",
+        "repo": "litert-community/Qwen2.5-1.5B-Instruct",
+        "file": "Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv4096.litertlm",
+        "bytes": 1597922856,
+        "minRamGb": 3.5,
+        "tagline": "Equilibrado para gama media",
+        "tags": [
+            "⚖️ Equilibrado",
+            "✍️ Redactar",
+            "📝 Resumir",
+            "🌍 Traducir"
+        ],
+        "about": "Para redactar correos, resumir textos y traducir en el día a día.",
+        "tier": 2,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "c4a9b7289365ab80fe599b844b77ad253eb3c53fb0e5d963d699146a6f01255e",
+        "downloads": 235579
+    },
+    {
+        "id": "qwen3-0.6b",
+        "name": "Qwen3 0.6B",
+        "repo": "litert-community/Qwen3-0.6B",
+        "file": "Qwen3-0.6B.litertlm",
+        "bytes": 613722264,
+        "minRamGb": 2.2,
+        "tagline": "Ligero para preguntas rápidas",
+        "tags": [
+            "⚡ Rápido",
+            "🪶 Ligero",
+            "💬 Dudas cortas"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos en móviles modestos. En temas complejos se equivoca más.",
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "c5f39b4191926786c3e6668b62af4d6eb15248dfc7a5348252a9b406f33f2108",
+        "downloads": 77011
+    }
+]

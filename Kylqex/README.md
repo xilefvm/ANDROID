@@ -18,11 +18,14 @@ Kylqex es un asistente de IA para Android que ejecuta los modelos en el disposit
 
 - Chat local con respuestas en streaming, historial y asistentes configurables.
 - Catálogo de modelos LiteRT-LM filtrado por arquitectura, RAM y espacio libre. Kylqex verifica la huella SHA-256 de los modelos de texto antes de usarlos.
+- Búsqueda e importación de modelos `.litertlm` del almacenamiento compartido. En Android 11 o posterior, la búsqueda en el dispositivo requiere autorizar el acceso a todos los archivos.
 - Perfiles personal y profesional, con skills que se muestran según el perfil y las capacidades del modelo activo.
 - Taller de prompts con borradores, plantillas, vista previa, biblioteca y mejora con el modelo local. Las skills se pueden crear manualmente o con el asistente guiado.
 - Fotos, audio, documentos y acciones del teléfono, según el modelo y el dispositivo. Las llamadas, mensajes, eventos y alarmas se preparan en tarjetas que el usuario confirma.
 
 La conexión a Internet se usa para consultar el catálogo, descargar modelos y buscar actualizaciones. El chat y el taller pueden funcionar sin conexión una vez instalado el modelo. El dictado requiere un reconocedor local de Android y la lectura en voz alta requiere una voz sin conexión instalada.
+
+GitHub Actions actualiza el catálogo a diario y permite lanzarlo manualmente desde **Actions → Actualizar catálogo de modelos**. Publica el JSON en `Kylqex/catalog/models.json` cuando cambia. Si el catálogo publicado no está disponible, la app consulta Hugging Face y ModelScope directamente.
 
 ## Arquitectura
 
