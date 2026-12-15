@@ -1,4 +1,16 @@
-# Kylqex
+<h1 align="center">Kylqex</h1>
+
+<p align="center">
+  <strong>Un asistente de IA que vive en tu teléfono.</strong><br>
+  <em>Chat, voz, visión y documentos. Todo local, nada sale del dispositivo.</em>
+</p>
+
+<p align="center">
+  <img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white">
+  <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-2.5-7F52FF?logo=kotlin&logoColor=white">
+  <img alt="LiteRT-LM" src="https://img.shields.io/badge/LiteRT--LM-0.20-4285F4">
+  <img alt="Idiomas" src="https://img.shields.io/badge/idiomas-ES%20%C2%B7%20CA%20%C2%B7%20EN-12152E">
+</p>
 
 Kylqex es un asistente de IA para Android que ejecuta los modelos en el dispositivo. El proyecto está escrito en Kotlin y Jetpack Compose, y está disponible en castellano, catalán e inglés.
 
@@ -11,6 +23,21 @@ Kylqex es un asistente de IA para Android que ejecuta los modelos en el disposit
 - Fotos, audio, documentos y acciones del teléfono, según el modelo y el dispositivo. Las llamadas, mensajes, eventos y alarmas se preparan en tarjetas que el usuario confirma.
 
 La conexión a Internet se usa para consultar el catálogo, descargar modelos y buscar actualizaciones. El chat y el taller pueden funcionar sin conexión una vez instalado el modelo. El dictado requiere un reconocedor local de Android y la lectura en voz alta requiere una voz sin conexión instalada.
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+    UI["Compose UI<br/>ChatScreen · Screens"] --> VM["AppViewModel"]
+    VM --> LLM["Llm.kt<br/>LiteRT-LM en GPU o CPU"]
+    VM --> STORE["Store.kt<br/>chats cifrados en reposo"]
+    VM --> ACT["Actions.kt<br/>tarjetas que confirma el usuario"]
+    VM --> CAT["Sources.kt<br/>catálogo de modelos"]
+    CAT --> HF[("Hugging Face")]
+    CAT --> MS[("ModelScope")]
+    MAINT["Maintenance.kt<br/>WorkManager"] --> GH[("GitHub Releases")]
+    MAINT --> CAT
+```
 
 ## Requisitos
 
