@@ -1,5 +1,7 @@
 package app.kylqex
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.core.content.edit
 import android.app.ActivityManager
 import android.app.Application
 import android.content.pm.PackageManager
@@ -65,7 +67,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun selectTheme(mode: AppThemeMode) {
         themeMode = mode
-        store.prefs.edit().putString("theme_mode", mode.name).apply()
+        store.prefs.edit { putString("theme_mode", mode.name) }
     }
 
     private val downloads = Downloads(app, store.prefs)
@@ -118,7 +120,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     var profile by mutableStateOf(profiles.find { it.id == store.prefs.getString("profile", "personal") } ?: profiles.first()); private set
     fun switchProfile(p: Profile) {
         val changed = p.id != profile.id
-        profile = p; store.prefs.edit().putString("profile", p.id).apply()
+        profile = p; store.prefs.edit { putString("profile", p.id) }
         conversationFor = null // el nuevo perfil se aplica desde el siguiente mensaje
         if (changed) clearUnavailableSkill()
     }
@@ -138,18 +140,25 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     var streaming by mutableStateOf<String?>(null); private set
     var respondingAssistantId by mutableStateOf<String?>(null); private set
     var status by mutableStateOf<String?>(null); private set
-    var error by mutableStateOf<String?>(null)
+    var error by mutableStateOf<String?>(
+        if (store.quarantined > 0) AppLanguage.localizedContext(app).resources.getQuantityString(R.plurals.chats_damaged, store.quarantined, store.quarantined) else null,
+    )
     var generating by mutableStateOf(false); private set
 
+    /** Estado del campo de texto de entrada: el chat lo edita directamente. */
+    val draftField = TextFieldState()
+
     /** Texto de la caja de entrada (las skills y el taller lo rellenan). */
-    var draft by mutableStateOf("")
+    var draft: String
+        get() = draftField.text.toString()
+        set(value) = draftField.edit { replace(0, length, value) }
     var translationTarget by mutableStateOf(store.prefs.getString("translation_target", "").orEmpty())
         private set
     val translatorMode get() = currentAssistant.id == "translator" || currentAssistant.id == "skill-translate"
 
     fun changeTranslationTarget(value: String) {
         translationTarget = value.filterNot(Char::isISOControl).take(80)
-        store.prefs.edit().putString("translation_target", translationTarget).apply()
+        store.prefs.edit { putString("translation_target", translationTarget) }
     }
     /** Una skill de foto pide abrir el selector. */
     var pendingPhotoPick by mutableStateOf(false)
@@ -253,13 +262,23 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         refreshModels()
     }
 
-    private val failed = mutableStateMapOf<String, Boolean>()
+    /** Modelos que no cargan, por huella del archivo: una versión nueva vuelve a intentarse. */
+    private val failed = mutableStateMapOf<String, String>()
 
-    private fun broken(m: AiModel) = failed[m.id] ?: store.prefs.getBoolean("broken_${m.id}", false)
+    private fun broken(m: AiModel): Boolean {
+        val hash = downloads.installedSha(m) ?: return false
+        return failed[m.id] == hash || store.prefs.getString("broken_sha_${m.id}", null) == hash
+    }
 
     private fun markBroken(m: AiModel) {
-        failed[m.id] = true
-        store.prefs.edit().putBoolean("broken_${m.id}", true).apply()
+        val hash = downloads.installedSha(m) ?: return
+        failed[m.id] = hash
+        store.prefs.edit { putString("broken_sha_${m.id}", hash) }
+    }
+
+    private fun clearBroken(m: AiModel) {
+        failed.remove(m.id)
+        store.prefs.edit { remove("broken_sha_${m.id}") }
     }
 
     private fun usable(m: AiModel): Boolean {
@@ -535,14 +554,14 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
             catalog = catalog.filterNot { it.id == m.id }
             store.saveCatalog(catalog)
         }
-        store.prefs.edit().remove("ok_${m.id}").remove("verified_${m.id}").remove("size_${m.id}").remove("sha_${m.id}").apply()
+        store.prefs.edit { remove("ok_${m.id}"); remove("verified_${m.id}"); remove("size_${m.id}"); remove("sha_${m.id}") }
         if (activeModelId == m.id) { activeModelId = null; refreshModels() }
     }
     fun selectModel(m: AiModel) {
         if (!usable(m)) return
         val changed = m.id != activeModelId
         activeModelId = m.id
-        store.prefs.edit().putString("model", m.id).apply()
+        store.prefs.edit { putString("model", m.id) }
         conversationFor = null
         if (changed) clearUnavailableSkill()
     }
@@ -619,7 +638,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         attachment = null; audioAttachment = null
         readingAttachment = false
         pendingPhotoPick = false; pendingDocPick = false; pendingRecord = false
-        store.prefs.edit().remove("pending_chat").apply()
+        store.prefs.edit { remove("pending_chat") }
     }
 
     fun newChat(a: Assistant = assistant) {
@@ -797,7 +816,13 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
                 }
             }
             try {
-                if (selected.id == "general" && directRoute == null && image == null && audio == null && doc == null &&
+                // Clasificar cuesta una carga extra del modelo: solo se hace en la primera respuesta del chat.
+                val earlierReplier = messages.subList(0, index).lastOrNull { !it.user && it.replyAssistantId != null }?.replyAssistantId
+                val general = selected.id == "general" && directRoute == null
+                if (general && earlierReplier != null) {
+                    responder = PRESETS.firstOrNull { it.id == earlierReplier } ?: selected
+                    respondingAssistantId = responder.id
+                } else if (general && image == null && audio == null && doc == null &&
                     (question.text.length >= 16 || question.text.any { it.isLetter() && Character.UnicodeScript.of(it.code) != Character.UnicodeScript.LATIN })) {
                     val inferred = inferAssistant(model, modelHash, question.text)
                     responder = PRESETS.firstOrNull { it.id == inferred } ?: selected
@@ -970,9 +995,12 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            if (!background) markBroken(model)
+            // Quedarse sin memoria no significa que el archivo esté roto: no se marca.
+            val lowMemory = ActivityManager.MemoryInfo().also(activityManager::getMemoryInfo).lowMemory
+            if (!background && e !is OutOfMemoryError && !lowMemory) markBroken(model)
             throw IllegalStateException(text(R.string.model_broken, model.name), e)
         }
+        clearBroken(model)
         loadedModelHash = hash
         conversationFor = null
     }
@@ -1241,7 +1269,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     fun saveChatAgain() { chat?.id?.let(::persist) }
 
     private fun rememberPendingChat() {
-        store.prefs.edit().putString("pending_chat", chat?.id?.takeIf { pendingQuestion != null }).apply()
+        store.prefs.edit { putString("pending_chat", chat?.id?.takeIf { pendingQuestion != null }) }
     }
 
     init {

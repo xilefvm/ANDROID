@@ -18,6 +18,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -36,7 +37,7 @@ internal fun SkillEditor(vm: AppViewModel, existing: Skill?, seed: String = "") 
     var instructions by rememberSaveable(id) { mutableStateOf(existing?.prompt ?: seed) }
     var starter by rememberSaveable(id) { mutableStateOf(existing?.starter.orEmpty()) }
     var input by rememberSaveable(id) { mutableStateOf(existing?.input ?: SkillInput.TEXT) }
-    var minTier by rememberSaveable(id) { mutableStateOf(existing?.minTier ?: 1) }
+    var minTier by rememberSaveable(id) { mutableIntStateOf(existing?.minTier ?: 1) }
     var tools by rememberSaveable(id) { mutableStateOf(existing?.tools ?: false) }
     var goal by rememberSaveable(id) { mutableStateOf("") }
     var output by rememberSaveable(id) { mutableStateOf("") }

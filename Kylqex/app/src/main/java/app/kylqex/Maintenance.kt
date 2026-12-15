@@ -1,12 +1,14 @@
 package app.kylqex
 
+import androidx.core.content.IntentCompat
+import androidx.core.net.toUri
+import androidx.core.content.edit
 import android.app.DownloadManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
-import android.net.Uri
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -38,14 +40,19 @@ fun scheduleMaintenance(ctx: Context) {
 fun orphanFiles(files: List<File>, referenced: Set<String>, now: Long = System.currentTimeMillis()): List<File> =
     files.filter { it.isFile && it.path !in referenced && now - it.lastModified() > 86_400_000L }
 
+/** Una caché de modelo compilado se conserva si se usó en estos días. */
+private const val CACHE_KEEP_MS = 3 * 86_400_000L
+
 /** Borra todo lo que se puede regenerar. Nunca toca modelos completos ni descargas en curso. */
 fun cleanup(ctx: Context): Long {
     val store = Store(ctx)
     var freed = 0L
     fun del(f: File) { val n = if (f.isDirectory) f.walk().sumOf { it.length() } else f.length(); if (f.deleteRecursively()) freed += n }
 
-    // 1. Cachés (incluida la de los modelos compilados; la primera carga del día tardará algo más).
-    ctx.cacheDir.listFiles()?.forEach(::del)
+    // 1. Cachés de modelos compilados sin tocar desde hace varios días. Las recientes se conservan para no
+    // recompilar el modelo que el usuario está usando (es un criterio de antigüedad, no lo sabe exactamente).
+    val now = System.currentTimeMillis()
+    ctx.cacheDir.listFiles()?.filter { now - it.lastModified() > CACHE_KEEP_MS }?.forEach(::del)
     // 2. Imágenes, documentos y audios que ya no usa ningún chat.
     val used = store.chats().flatMap { c -> c.messages.flatMap { listOfNotNull(it.image, it.doc, it.audio) } }.toSet()
     listOf("images", "docs", "audio").forEach { d -> orphanFiles(File(ctx.filesDir, d).listFiles().orEmpty().toList(), used).forEach(::del) }
@@ -66,7 +73,7 @@ fun cleanup(ctx: Context): Long {
             if (!inUse) del(file)
         }
     }
-    prefs.edit().putLong("cleaned_at", System.currentTimeMillis()).putLong("cleaned_bytes", freed).apply()
+    prefs.edit { putLong("cleaned_at", System.currentTimeMillis()); putLong("cleaned_bytes", freed) }
     return freed
 }
 
@@ -128,10 +135,10 @@ class AppUpdater(private val ctx: Context) {
             (previousStatus != DownloadManager.STATUS_SUCCESSFUL || apk.isFile)) return
         if (previousId >= 0) dm.remove(previousId)
         apk.delete()
-        val id = dm.enqueue(DownloadManager.Request(Uri.parse(url))
+        val id = dm.enqueue(DownloadManager.Request(url.toUri())
             .setTitle(AppLanguage.localizedContext(ctx).getString(R.string.update_ready))
             .setDestinationInExternalFilesDir(ctx, "updates", RELEASE_ASSET))
-        prefs.edit().putInt("app_update_code", code).putLong("app_update_dl", id).apply()
+        prefs.edit { putInt("app_update_code", code); putLong("app_update_dl", id) }
     }
 
     /** Hay un APK nuevo descargado y listo para instalar. */
@@ -168,8 +175,8 @@ class AppUpdater(private val ctx: Context) {
 class InstallResult : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         if (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -1) == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-            @Suppress("DEPRECATION")
-            (intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT))?.let { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java)
+                ?.let { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         }
     }
 }

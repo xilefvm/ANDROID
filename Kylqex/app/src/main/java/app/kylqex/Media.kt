@@ -18,6 +18,7 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
 import com.google.mediapipe.framework.image.BitmapExtractor
 import com.google.mediapipe.tasks.vision.imagegenerator.ImageGenerator
@@ -132,7 +133,7 @@ class Speech(ctx: Context, private val onVoiceError: (String) -> Unit) {
     var speaking by mutableStateOf<String?>(null); private set
     var listening by mutableStateOf(false); private set
     /** Nivel del micrófono 0..1 para animar el núcleo. */
-    var level by mutableStateOf(0f); private set
+    var level by mutableFloatStateOf(0f); private set
     /** Hay voz sonando (lectura de un mensaje o del modo conversación). */
     var talking by mutableStateOf(false); private set
 

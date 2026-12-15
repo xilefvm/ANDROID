@@ -1,5 +1,8 @@
 package app.kylqex
 
+import android.content.ClipData
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -44,6 +47,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -59,15 +63,12 @@ import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Lightbulb
-import androidx.compose.material.icons.outlined.FormatListBulleted
+import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
 import androidx.compose.material.icons.outlined.FormatListNumbered
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.KeyboardVoice
-import androidx.compose.material.icons.outlined.Menu
-import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.StopCircle
@@ -99,13 +100,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -414,7 +415,8 @@ private fun Thumb(path: String, modifier: Modifier) {
 @Composable
 private fun Message(vm: AppViewModel, m: Msg, last: Boolean = false, live: Boolean = false, runCard: (PhoneAction) -> Unit) {
     val ctx = LocalContext.current
-    val clipboard = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
     when {
         m.doc != null -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             Row(Modifier.widthIn(max = 300.dp).panel(RoundedCornerShape(20.dp), Raised).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -467,7 +469,7 @@ private fun Message(vm: AppViewModel, m: Msg, last: Boolean = false, live: Boole
                 val speaking = vm.speech.speaking == m.text
                 SmallAction(if (speaking) Icons.Outlined.StopCircle else Icons.AutoMirrored.Outlined.VolumeUp,
                     if (speaking) ui(R.string.stop_reading) else ui(R.string.read_aloud), if (speaking) Coral else Muted) { vm.speech.toggleSpeak(m.text) }
-                SmallAction(Icons.Outlined.ContentCopy, ui(R.string.copy)) { clipboard.setText(AnnotatedString(m.text)); vm.error = vm.text(R.string.copied) }
+                SmallAction(Icons.Outlined.ContentCopy, ui(R.string.copy)) { scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("", m.text))) }; vm.error = vm.text(R.string.copied) }
                 SmallAction(Icons.Outlined.Share, ui(R.string.share)) {
                     ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, m.text), null))
                 }
@@ -584,7 +586,7 @@ private fun Composer(
         IconButton(onClick = { menu = true }, enabled = !locked && !vm.generating) { Icon(Icons.Outlined.Add, ui(R.string.attach)) }
         DropdownMenu(menu, onDismissRequest = { menu = false }, containerColor = Raised, shape = RoundedCornerShape(20.dp)) {
             DropdownMenuItem(text = { Text(ui(R.string.chat_insert_bullets)) },
-                leadingIcon = { Icon(Icons.Outlined.FormatListBulleted, null) }, onClick = {
+                leadingIcon = { Icon(Icons.AutoMirrored.Outlined.FormatListBulleted, null) }, onClick = {
                     menu = false
                     onInput(appendListMarker(input, ordered = false))
                     focus.requestFocus()
@@ -608,10 +610,10 @@ private fun Composer(
         }
     }
     BasicTextField(
-        input, onInput, modifier = Modifier.weight(1f).focusRequester(focus).padding(vertical = 13.dp, horizontal = 4.dp),
-        maxLines = 6, enabled = !locked,
+        vm.draftField, modifier = Modifier.weight(1f).focusRequester(focus).padding(vertical = 13.dp, horizontal = 4.dp),
+        lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 6), enabled = !locked,
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = Ink), cursorBrush = SolidColor(Amber),
-        decorationBox = { inner ->
+        decorator = { inner ->
             if (input.isEmpty()) Text(when {
                 vm.translatorMode -> ui(R.string.translation_source)
                 vm.artMode -> ui(R.string.describe_image)

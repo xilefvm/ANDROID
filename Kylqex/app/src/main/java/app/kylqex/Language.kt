@@ -1,5 +1,6 @@
 package app.kylqex
 
+import androidx.core.content.edit
 import android.app.Activity
 import android.content.Context
 import android.content.res.Configuration
@@ -26,10 +27,11 @@ enum class AppLanguage(val tag: String, val label: String) {
 
         fun select(activity: Activity, language: AppLanguage) {
             if (current(activity) == language) return
-            activity.getSharedPreferences("kylqex", Context.MODE_PRIVATE).edit().putString(KEY, language.tag).apply()
+            activity.getSharedPreferences("kylqex", Context.MODE_PRIVATE).edit { putString(KEY, language.tag) }
             activity.recreate()
         }
 
+        // Se distribuye como APK, no como App Bundle: no hay división por idiomas de Play Core que hacer.
         fun localizedContext(context: Context): Context {
             val language = current(context)
             val configuration = Configuration(context.resources.configuration)

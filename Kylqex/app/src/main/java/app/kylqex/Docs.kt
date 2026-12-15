@@ -1,10 +1,11 @@
 package app.kylqex
 
 import android.content.Context
-import android.graphics.pdf.PdfRenderer
 import android.net.Uri
-import android.os.Build
 import android.provider.OpenableColumns
+import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.text.PDFTextStripper
+import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import java.io.File
 import java.text.Normalizer
 import java.util.UUID
@@ -29,9 +30,8 @@ fun importDoc(ctx: Context, uri: Uri): Pair<String, String> {
     val mime = cr.getType(uri).orEmpty()
     val text = when {
         mime == "application/pdf" || name.endsWith(".pdf", true) -> pdfText(ctx, uri)
-        name.endsWith(".docx", true) || mime.contains("wordprocessingml") ->
-            cr.openInputStream(uri)!!.use { docxText(it) }
-        else -> cr.openInputStream(uri)!!.use { it.readBytes().decodeToString() }
+        name.endsWith(".docx", true) || mime.contains("wordprocessingml") -> openDocument(cr, uri) { docxText(it) }
+        else -> openDocument(cr, uri) { it.readBytes().decodeToString() }
     }.replace(Regex("[ \\t]+"), " ").replace(Regex("\\n{3,}"), "\n\n").trim()
     if (text.length < 20) throw DocException(R.string.doc_empty, name)
     val f = File(File(ctx.filesDir, "docs").apply { mkdirs() }, UUID.randomUUID().toString() + ".txt")
@@ -39,14 +39,15 @@ fun importDoc(ctx: Context, uri: Uri): Pair<String, String> {
     return f.path to name
 }
 
+/** Abre el documento o avisa si el proveedor no lo entrega. */
+private fun <T> openDocument(cr: android.content.ContentResolver, uri: Uri, read: (java.io.InputStream) -> T): T =
+    (cr.openInputStream(uri) ?: throw DocException(R.string.doc_read_failed)).use(read)
+
+// PdfBox-Android funciona desde Android 4 (y por tanto en el mínimo de la app, Android 10).
 private fun pdfText(ctx: Context, uri: Uri): String {
-    // shortcut: el texto de PDF lo da Android 15+; en versiones anteriores habría que añadir PdfBox-Android
-    if (Build.VERSION.SDK_INT < 35) throw DocException(R.string.pdf_android_version)
-    val pfd = ctx.contentResolver.openFileDescriptor(uri, "r") ?: throw DocException(R.string.pdf_open_failed)
-    return PdfRenderer(pfd).use { pdf ->
-        (0 until pdf.pageCount).joinToString("\n\n") { i ->
-            pdf.openPage(i).use { page -> page.textContents.joinToString("\n") { it.text } }
-        }
+    PDFBoxResourceLoader.init(ctx)
+    return openDocument(ctx.contentResolver, uri) { input ->
+        PDDocument.load(input).use { pdf -> PDFTextStripper().getText(pdf) }
     }
 }
 

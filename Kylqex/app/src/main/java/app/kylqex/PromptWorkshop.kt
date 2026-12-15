@@ -2,6 +2,9 @@
 
 package app.kylqex
 
+import android.content.ClipData
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -47,9 +50,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -187,7 +190,8 @@ private fun WorkshopField(vm: AppViewModel, key: String, minLines: Int = 1) {
 
 @Composable
 private fun PromptPreview(vm: AppViewModel, prompt: String, name: String?, onDismiss: () -> Unit) {
-    val clipboard = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
     val copied = ui(R.string.copied)
     val saved = ui(R.string.workshop_saved)
     var feedback by rememberSaveable { mutableStateOf<String?>(null) }
@@ -209,7 +213,7 @@ private fun PromptPreview(vm: AppViewModel, prompt: String, name: String?, onDis
                 vm.usePrompt(prompt)
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { clipboard.setText(AnnotatedString(prompt)); feedback = copied }) { Text(ui(R.string.copy)) }
+                OutlinedButton(onClick = { scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("", prompt))) }; feedback = copied }) { Text(ui(R.string.copy)) }
                 OutlinedButton(onClick = { save = true }) { Text(ui(R.string.save)) }
                 OutlinedButton(onClick = {
                     onDismiss()

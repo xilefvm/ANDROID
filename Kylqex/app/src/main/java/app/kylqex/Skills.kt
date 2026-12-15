@@ -275,13 +275,6 @@ private fun spanishPromptLine(field: String, value: String): String = when (fiel
 fun promptScore(v: Map<String, String>): Int =
     PROMPT_PARTS.sumOf { p -> if (v[p.key].isNullOrBlank()) 0 else if (p.key == "task") 40 else 10 }
 
-fun scoreLabel(score: Int) = when {
-    score < 40 -> "Falta la tarea"
-    score < 60 -> "Básico"
-    score < 80 -> "Bien"
-    score < 100 -> "Muy bien"
-    else -> "¡Perfecto!"
-}
 
 /** Plantillas para empezar sin hoja en blanco. */
 val PROMPT_TEMPLATES = mapOf(

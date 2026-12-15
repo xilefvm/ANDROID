@@ -1,5 +1,6 @@
 package app.kylqex
 
+import androidx.core.content.edit
 import com.google.ai.edge.litertlm.Backend
 import com.google.ai.edge.litertlm.Content
 import com.google.ai.edge.litertlm.Contents
@@ -28,7 +29,10 @@ import android.content.SharedPreferences
 import java.io.File
 import java.util.concurrent.Executors
 
-/** Motor local. Todas las llamadas nativas van por un único hilo, como pide LiteRT-LM. */
+/**
+ * Motor local. Todas las llamadas nativas van por un único hilo, como pide LiteRT-LM.
+ * Las marcas de GPU usan commit() a propósito: deben estar escritas antes de que un driver aborte el proceso.
+ */
 class Llm(private val cacheDir: String, private val phoneTools: ToolSet, private val prefs: SharedPreferences) {
     private val thread = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
     private var engine: Engine? = null
@@ -43,28 +47,34 @@ class Llm(private val cacheDir: String, private val phoneTools: ToolSet, private
         release()
         // GPU primero (mucho más rápido). Algunos drivers abortan el proceso en vez de lanzar error:
         // dejamos una marca antes de intentarlo; si sigue ahí al volver, esa GPU tumbó la app y vamos directos a CPU.
-        val guard = "gpu_failed_" + File(path).name
+        val guard = "gpu_failed_at_" + File(path).name
         val speculativeGuard = "${guard}_mtp"
-        val gpu = preferGpu && !prefs.getBoolean(guard, false)
-        engine = (if (gpu && canSpeculate && !prefs.getBoolean(speculativeGuard, false))
+        val gpu = preferGpu && !recentlyFailed(guard)
+        engine = (if (gpu && canSpeculate && !recentlyFailed(speculativeGuard))
             tryGpu(path, vision, audio, speculativeGuard, adaptive = true) else null)
             ?: (if (gpu) tryGpu(path, vision, audio, guard) else null)
             ?: start(path, Backend.CPU(), vision, audio).also { backend = "CPU" }
         loadedPath = path
     }
 
+    /** true si esta GPU falló hace menos de [GPU_RETRY_MS]: entonces se usa CPU sin volver a intentarla. */
+    private fun recentlyFailed(key: String) = System.currentTimeMillis() - prefs.getLong(key, 0L) < GPU_RETRY_MS
+
     private fun tryGpu(path: String, vision: Boolean, audio: Boolean, guard: String, adaptive: Boolean = false): Engine? {
-        prefs.edit().putBoolean(guard, true).commit()
+        // La marca queda puesta mientras se intenta: si el driver aborta el proceso, la siguiente carga evita esta GPU.
+        prefs.edit(commit = true) { putLong(guard, System.currentTimeMillis()) }
         return try {
             start(path, Backend.GPU(), vision, audio, adaptive).also {
                 gpuGuard = guard
                 backend = if (adaptive) "GPU+MTP" else "GPU"
-                prefs.edit().remove(guard).commit()
+                prefs.edit(commit = true) { remove(guard) }
             }
         } catch (_: Exception) {
-            // Conserva la marca de este modo de GPU y deja disponible el siguiente backend.
+            // Un error normal no es un crash: se quita la marca para reintentarlo más tarde.
+            prefs.edit(commit = true) { remove(guard) }
             null
         } catch (_: LinkageError) {
+            prefs.edit(commit = true) { remove(guard) }
             null // El dispositivo puede carecer de una biblioteca del driver.
         }
     }
@@ -138,16 +148,17 @@ class Llm(private val cacheDir: String, private val phoneTools: ToolSet, private
     // Un driver puede abortar al compilar el contexto o al procesar el primer archivo de un tipo.
     private suspend inline fun <T> guardedGpu(watchForNativeCrash: Boolean = true, operation: () -> T): T {
         val guard = gpuGuard ?: return operation()
-        if (watchForNativeCrash) prefs.edit().putBoolean(guard, true).commit()
+        if (watchForNativeCrash) prefs.edit(commit = true) { putLong(guard, System.currentTimeMillis()) }
         try {
             val result = operation()
-            if (watchForNativeCrash) prefs.edit().remove(guard).commit()
+            if (watchForNativeCrash) prefs.edit(commit = true) { remove(guard) }
             return result
         } catch (e: CancellationException) {
-            if (watchForNativeCrash) prefs.edit().remove(guard).commit()
+            if (watchForNativeCrash) prefs.edit(commit = true) { remove(guard) }
             throw e
         } catch (e: Exception) {
-            if (!watchForNativeCrash) prefs.edit().putBoolean(guard, true).commit()
+            // Una excepción normal no la reintenta el driver: la GPU queda descartada un tiempo, no para siempre.
+            if (!watchForNativeCrash) prefs.edit(commit = true) { putLong(guard, System.currentTimeMillis()) }
             try {
                 release()
             } catch (closeError: Exception) {
@@ -189,6 +200,9 @@ class Llm(private val cacheDir: String, private val phoneTools: ToolSet, private
         }
     }
 }
+
+/** Tiempo que la GPU se evita tras una fallada; después se vuelve a probar. */
+internal const val GPU_RETRY_MS = 7L * 24 * 60 * 60 * 1000
 
 internal fun hasModelMemory(available: Long, reserve: Long, modelBytes: Long, extraBytes: Long = 0): Boolean =
     available - reserve - extraBytes >= modelBytes

@@ -176,12 +176,3 @@ fun localizedTemplates(): Map<String, Map<String, String>> {
         ui(R.string.template_code) to mapOf("task" to ui(R.string.template_code_task), "format" to ui(R.string.template_code_format)),
     )
 }
-
-@Composable
-fun localizedScoreLabel(score: Int) = ui(when {
-    score < 40 -> R.string.score_missing
-    score < 60 -> R.string.score_basic
-    score < 80 -> R.string.score_good
-    score < 100 -> R.string.score_very_good
-    else -> R.string.score_perfect
-})

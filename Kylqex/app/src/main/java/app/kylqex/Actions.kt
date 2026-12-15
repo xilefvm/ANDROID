@@ -1,5 +1,6 @@
 package app.kylqex
 
+import androidx.core.net.toUri
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -11,7 +12,6 @@ import com.google.ai.edge.litertlm.Tool
 import com.google.ai.edge.litertlm.ToolParam
 import com.google.ai.edge.litertlm.ToolSet
 import kotlinx.serialization.Serializable
-import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -154,13 +154,13 @@ fun runAction(ctx: Context, a: PhoneAction): String? = runCatching {
     val intent = when (a.kind) {
         "call" -> {
             val c = findContact(ctx, a.who) ?: return ctx.getString(R.string.no_contact, a.who)
-            Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(c.phone.orEmpty())))
+            Intent(Intent.ACTION_DIAL, ("tel:" + Uri.encode(c.phone.orEmpty())).toUri())
         }
         "whatsapp" -> {
             val c = findContact(ctx, a.who) ?: return ctx.getString(R.string.no_contact, a.who)
             val iso = ctx.getSystemService(TelephonyManager::class.java)?.let { it.simCountryIso.ifBlank { it.networkCountryIso } }.orEmpty()
             val number = c.whatsapp ?: c.phone?.let { waNumber(it, iso.ifBlank { Locale.getDefault().country }) }
-            if (number != null) Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$number?text=" + Uri.encode(a.text)))
+            if (number != null) Intent(Intent.ACTION_VIEW, ("https://wa.me/$number?text=" + Uri.encode(a.text)).toUri())
             // Sin país conocido: WhatsApp con el texto, y el usuario elige el chat.
             else Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, a.text).setPackage("com.whatsapp")
         }

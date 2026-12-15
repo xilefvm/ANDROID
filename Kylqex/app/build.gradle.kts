@@ -14,8 +14,9 @@ android {
         applicationId = "app.kylqex"
         minSdk = 29
         targetSdk = 37
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     // Las credenciales y la clave privada se guardan fuera del control de versiones.
@@ -32,6 +33,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Cobertura de los tests unitarios (informe JaCoCo: createDebugUnitTestCoverageReport).
+            enableUnitTestCoverage = true
+            // Mismo firmado que la release (si existe keystore.properties): se puede instalar encima sin borrar datos.
+            signingConfig = signingConfigs.findByName("release")
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -40,6 +47,7 @@ android {
         }
     }
     buildFeatures { compose = true }
+    testOptions { unitTests.isIncludeAndroidResources = true }
     packaging { jniLibs { useLegacyPackaging = false } }
 }
 
@@ -56,5 +64,14 @@ dependencies {
     implementation(libs.mediapipe.imagegen)
     implementation(libs.serialization.json)
     implementation(libs.work.runtime)
+    implementation(libs.pdfbox.android)
+    implementation(libs.core.ktx)
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.work.testing)
+    debugImplementation(libs.compose.ui.test.manifest)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
 }

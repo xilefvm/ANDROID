@@ -6,3 +6,6 @@
 -keep class app.kylqex.PhoneTools { *; }
 -keep class kotlin.Metadata { *; }
 -keepattributes RuntimeVisibleAnnotations,RuntimeVisibleParameterAnnotations,MethodParameters,Signature,InnerClasses,EnclosingMethod
+
+# PdfBox-Android: el decodificador JPEG 2000 es opcional y no va incluido; sin él solo fallan las imágenes JPX dentro de PDF.
+-dontwarn com.gemalto.jp2.**

@@ -42,6 +42,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Search
@@ -167,16 +169,17 @@ private fun HistoryScreen(vm: AppViewModel) =
         vm.newChat(PRESETS.first())
     }
 
-    var query by rememberSaveable { mutableStateOf("") }
+    val searchField = rememberTextFieldState()
+    val query = searchField.text.toString()
     Row(
         Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp).fillMaxWidth().panel(CircleShape).padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Outlined.Search, null, tint = Muted, modifier = Modifier.size(20.dp))
-        BasicTextField(query, { query = it }, singleLine = true, cursorBrush = SolidColor(Amber),
+        BasicTextField(searchField, lineLimits = TextFieldLineLimits.SingleLine, cursorBrush = SolidColor(Amber),
             textStyle = MaterialTheme.typography.bodyMedium.copy(color = Ink), modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
-            decorationBox = { inner -> if (query.isEmpty()) Text(ui(R.string.search_chats), color = Muted, style = MaterialTheme.typography.bodyMedium); inner() })
-        if (query.isNotEmpty()) Icon(Icons.Outlined.Close, ui(R.string.clear_search), tint = Muted, modifier = Modifier.size(20.dp).clickable { query = "" })
+            decorator = { inner -> if (query.isEmpty()) Text(ui(R.string.search_chats), color = Muted, style = MaterialTheme.typography.bodyMedium); inner() })
+        if (query.isNotEmpty()) Icon(Icons.Outlined.Close, ui(R.string.clear_search), tint = Muted, modifier = Modifier.size(20.dp).clickable { searchField.edit { replace(0, length, "") } })
     }
     val q = query.trim()
     val chats = remember(vm.chats, q) {
