@@ -596,4 +596,11 @@
     <string name="chat_attachment_missing">El archivo adjunto ya no está disponible. Edita la pregunta para volver a añadirlo.</string>
     <string name="chat_ask_photo">Pregunta sobre la foto</string>
     <string name="chat_photo_prompt">Describe esta foto.</string>
+    <string name="translation_target">Idioma de destino</string>
+    <string name="translation_target_hint">Por ejemplo, italiano o japonés</string>
+    <string name="translation_source">Escribe o pega el texto que quieres traducir</string>
+    <string name="chat_save_failed">No se pudo guardar el chat. Libera espacio y vuelve a guardarlo.</string>
+    <string name="chat_save_again">Guardar chat</string>
+    <string name="chat_question_pending">Tu pregunta sigue aquí</string>
+    <string name="chat_delete_failed">No se pudo eliminar el chat. Vuelve a intentarlo.</string>
 </resources>

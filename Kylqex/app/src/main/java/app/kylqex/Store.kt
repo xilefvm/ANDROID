@@ -6,6 +6,7 @@ import android.net.Uri
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.io.IOException
 
 @Serializable
 enum class ReplyStage {
@@ -40,6 +41,8 @@ data class Msg(
     /** Tarjetas de acción preparadas por el asistente (llamar, WhatsApp, calendario…). */
     val actions: List<PhoneAction> = emptyList(),
     val request: ReplyRequest? = null,
+    val translationTarget: String? = null,
+    val replyAssistantId: String? = null,
 )
 
 internal fun List<Msg>.lastQuestionIndex(): Int = indexOfLast { it.user && !it.art && it.doc == null }
@@ -60,7 +63,10 @@ class Store(ctx: Context) {
 
     fun save(chat: Chat) = writeAtomic(File(chatDir, "${chat.id}.json"), json.encodeToString(chat))
 
-    fun delete(id: String) = File(chatDir, "$id.json").delete()
+    fun delete(id: String): Boolean {
+        val file = File(chatDir, "$id.json")
+        return !file.exists() || file.delete()
+    }
 
     fun customAssistants(): List<Assistant> =
         runCatching { json.decodeFromString<List<Assistant>>(assistantsFile.readText()) }.getOrDefault(emptyList())
@@ -88,7 +94,7 @@ class Store(ctx: Context) {
         val temp = File.createTempFile(target.name, ".tmp", target.parentFile)
         try {
             temp.writeText(text)
-            check(temp.renameTo(target)) { "Could not replace ${target.name}" }
+            if (!temp.renameTo(target)) throw IOException("Could not replace ${target.name}")
         } finally {
             temp.delete()
         }
@@ -171,7 +177,8 @@ class Downloads(private val ctx: Context, private val prefs: android.content.Sha
         val f = updateFile(m)
         val sha = prefs.getString("updsha_${m.id}", "").orEmpty()
         val size = prefs.getLong("updsize_${m.id}", -1)
-        val ok = status == DownloadManager.STATUS_SUCCESSFUL && f.length() == size && sha256(f).equals(sha, ignoreCase = true)
+        val ok = status == DownloadManager.STATUS_SUCCESSFUL && f.length() == size && sha.isNotEmpty() &&
+            runCatching { sha256(f) }.getOrNull().equals(sha, ignoreCase = true)
         val applied = ok && f.renameTo(file(m))
         if (applied)
             prefs.edit().putLong("size_${m.id}", size).putString("sha_${m.id}", sha).putBoolean("ok_${m.id}", true).putBoolean("verified_${m.id}", true).apply()
@@ -181,8 +188,9 @@ class Downloads(private val ctx: Context, private val prefs: android.content.Sha
     }
 
     fun cancel(m: AiModel) {
-        activeId(m)?.let { dm.remove(it) }
-        prefs.edit().remove("dl_${m.id}").apply()
+        val id = activeId(m) ?: return
+        dm.remove(id)
+        prefs.edit().remove("dl_${m.id}").remove("ok_${m.id}").remove("verified_${m.id}").apply()
         file(m).delete()
     }
 
@@ -193,18 +201,24 @@ class Downloads(private val ctx: Context, private val prefs: android.content.Sha
             if (!c.moveToFirst()) return null.also { prefs.edit().remove("dl_${m.id}").apply() }
             val status = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
             val next = prefs.getInt("src_${m.id}", 0) + 1
-            if (status == DownloadManager.STATUS_FAILED && next <= m.mirrors.size) {
-                dm.remove(id); start(m, next); return 0f
-            }
             if (status == DownloadManager.STATUS_SUCCESSFUL || status == DownloadManager.STATUS_FAILED) {
-                prefs.edit().remove("dl_${m.id}").putBoolean("ok_${m.id}", status == DownloadManager.STATUS_SUCCESSFUL).apply()
+                val complete = status == DownloadManager.STATUS_SUCCESSFUL &&
+                    validDownloadSize(file(m).length(), installedSize(m))
+                prefs.edit().remove("dl_${m.id}").putBoolean("ok_${m.id}", complete).apply()
+                if (!complete) {
+                    dm.remove(id)
+                    file(m).delete()
+                    if (next <= m.mirrors.size && runCatching { start(m, next) }.isSuccess) return 0f
+                }
                 return null
             }
             val done = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
-            return done.toFloat() / installedSize(m)
+            return (done.toFloat() / installedSize(m).coerceAtLeast(1)).coerceIn(0f, 1f)
         }
     }
 }
+
+internal fun validDownloadSize(actual: Long, expected: Long): Boolean = expected > 0 && actual == expected
 
 fun sha256(f: File): String {
     val md = java.security.MessageDigest.getInstance("SHA-256")

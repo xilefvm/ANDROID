@@ -596,4 +596,11 @@
     <string name="chat_attachment_missing">El fitxer adjunt ja no està disponible. Edita la pregunta per tornar-lo a afegir.</string>
     <string name="chat_ask_photo">Pregunta sobre la foto</string>
     <string name="chat_photo_prompt">Descriu aquesta foto.</string>
+    <string name="translation_target">Idioma de destinació</string>
+    <string name="translation_target_hint">Per exemple, italià o japonès</string>
+    <string name="translation_source">Escriu o enganxa el text que vols traduir</string>
+    <string name="chat_save_failed">No s’ha pogut desar el xat. Allibera espai i torna’l a desar.</string>
+    <string name="chat_save_again">Desa el xat</string>
+    <string name="chat_question_pending">La pregunta continua aquí</string>
+    <string name="chat_delete_failed">No s’ha pogut suprimir el xat. Torna-ho a provar.</string>
 </resources>

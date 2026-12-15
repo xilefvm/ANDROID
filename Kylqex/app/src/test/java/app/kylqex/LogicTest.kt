@@ -6,6 +6,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LogicTest {
+    @Test fun incompleteAndEmptyDownloadsAreRejectedBeforeVerification() {
+        assertTrue(validDownloadSize(614_000_000, 614_000_000))
+        assertEquals(false, validDownloadSize(613_999_999, 614_000_000))
+        assertEquals(false, validDownloadSize(0, 0))
+    }
+
     @Test fun optionalAccelerationNeedsFreeMemoryBeyondTheModel() {
         val mib = 1024L * 1024
         val model = 600 * mib

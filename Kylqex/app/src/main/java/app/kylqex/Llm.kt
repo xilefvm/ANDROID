@@ -22,6 +22,8 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.JsonPrimitive
 import android.content.SharedPreferences
 import java.io.File
 import java.util.concurrent.Executors
@@ -159,6 +161,33 @@ class Llm(private val cacheDir: String, private val phoneTools: ToolSet, private
         Contents.of(*listOfNotNull(image?.let(Content::ImageFile), audio?.let(Content::AudioFile), Content.Text(text)).toTypedArray())
 
     suspend fun stop() = withContext(thread) { conversation?.cancelProcess() }
+
+    suspend fun classifyAssistant(question: String): String? = withContext(thread) {
+        withTimeoutOrNull(2_500) {
+            guardedGpu {
+                val classifier = checkNotNull(engine).createConversation(
+                    ConversationConfig(
+                        systemInstruction = Contents.of(ROUTING_INSTRUCTIONS),
+                        samplerConfig = SamplerConfig(1, 1.0, 0.2, 0),
+                        maxOutputToken = 4,
+                        thinkingConfig = ThinkingConfig(false),
+                    ),
+                )
+                try {
+                    val result = StringBuilder()
+                    classifier.sendMessageAsync(Contents.of(JsonPrimitive(question.take(500)).toString())).collect { message ->
+                        message.contents.contents.filterIsInstance<Content.Text>().forEach { result.append(it.text) }
+                    }
+                    assistantFromClassification(result.toString())
+                } catch (e: CancellationException) {
+                    runCatching { classifier.cancelProcess() }.onFailure { e.addSuppressed(it) }
+                    throw e
+                } finally {
+                    classifier.close()
+                }
+            }
+        }
+    }
 }
 
 internal fun hasModelMemory(available: Long, reserve: Long, modelBytes: Long, extraBytes: Long = 0): Boolean =

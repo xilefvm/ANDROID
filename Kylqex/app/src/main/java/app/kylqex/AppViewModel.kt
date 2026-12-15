@@ -26,12 +26,15 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 import java.util.UUID
 import kotlin.random.Random
 
@@ -126,17 +129,28 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     var chats by mutableStateOf(store.chats()); private set
 
     var chat by mutableStateOf<Chat?>(null); private set
+    var chatSaveFailed by mutableStateOf(false); private set
+    private val unsavedChatIds = mutableSetOf<String>()
     val messages = mutableStateListOf<Msg>()
     val pendingQuestion get() = messages.getOrNull(messages.lastQuestionIndex())?.takeIf { it.request != null }
     val replyRequest get() = pendingQuestion?.request
     val showReplyControls get() = replyRequest?.stage?.let { it != ReplyStage.ANSWERING } == true
     var streaming by mutableStateOf<String?>(null); private set
+    var respondingAssistantId by mutableStateOf<String?>(null); private set
     var status by mutableStateOf<String?>(null); private set
     var error by mutableStateOf<String?>(null)
     var generating by mutableStateOf(false); private set
 
     /** Texto de la caja de entrada (las skills y el taller lo rellenan). */
     var draft by mutableStateOf("")
+    var translationTarget by mutableStateOf(store.prefs.getString("translation_target", "").orEmpty())
+        private set
+    val translatorMode get() = currentAssistant.id == "translator" || currentAssistant.id == "skill-translate"
+
+    fun changeTranslationTarget(value: String) {
+        translationTarget = value.filterNot(Char::isISOControl).take(80)
+        store.prefs.edit().putString("translation_target", translationTarget).apply()
+    }
     /** Una skill de foto pide abrir el selector. */
     var pendingPhotoPick by mutableStateOf(false)
     /** Una skill de documento pide abrir el selector de archivos. */
@@ -176,7 +190,11 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     /** Hay una versión nueva de Kylqex descargada: se ofrece instalarla. */
     var appUpdateReady by mutableStateOf(false); private set
     fun installAppUpdate() = runCatching { updater.install() }.onFailure { error = text(R.string.update_install_failed) }
-    fun updateModel(m: AiModel) { if (!downloads.updating(m)) { downloads.startUpdate(m); error = text(R.string.model_updating, m.name) } }
+    fun updateModel(m: AiModel) {
+        if (downloads.updating(m)) return
+        error = if (runCatching { downloads.startUpdate(m) }.isSuccess) text(R.string.model_updating, m.name)
+            else text(R.string.download_failed, m.name)
+    }
     fun cleanNow() = viewModelScope.launch {
         val freed = withContext(Dispatchers.IO) { cleanup(app) }
         conversationFor = null
@@ -485,7 +503,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     private fun downloadSpace(m: AiModel) = m.bytes * (if (m.id == IMAGE_MODEL.id) 2 else 1) + 300_000_000
 
     fun download(m: AiModel): Boolean {
-        if (downloads.activeId(m) != null || m.id in verifying || m.id in probing) return true
+        if (downloads.activeId(m) != null || downloads.downloaded(m) || m.id in verifying || m.id in probing) return true
         if (m.local || downloads.isReady(m) ||
             (m.id == IMAGE_MODEL.id && !artSupported || m.id != IMAGE_MODEL.id && m !in compatibleModels)) return false
         val need = downloadSpace(m)
@@ -607,11 +625,13 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     fun newChat(a: Assistant = assistant) {
         leaveChat()
         assistant = a; chat = null; messages.clear(); conversationFor = null; draft = ""; artMode = false
+        chatSaveFailed = false
         screen = Screen.CHAT
     }
 
     fun openChat(c: Chat) {
         leaveChat()
+        chatSaveFailed = c.id in unsavedChatIds
         assistant = assistantFor(c.assistantId) ?: PRESETS.first()
         clearUnavailableSkill()
         chat = c; messages.clear()
@@ -623,16 +643,23 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     fun deleteChat(c: Chat) {
+        val files = (chat?.takeIf { it.id == c.id } ?: c).messages
+            .flatMap { listOfNotNull(it.image, it.doc, it.audio) }.distinct()
         if (chat?.id == c.id) newChat()
-        c.messages.flatMap { listOfNotNull(it.image, it.doc, it.audio) }.forEach { File(it).delete() }
-        store.delete(c.id); chats = store.chats()
+        if (runCatching { store.delete(c.id) }.getOrDefault(false)) {
+            unsavedChatIds.remove(c.id)
+            files.forEach { File(it).delete() }
+            chats = chats.filterNot { it.id == c.id }
+        } else error = text(R.string.chat_delete_failed)
     }
 
     fun send(text: String) {
         if (text.isBlank() || generating || pendingQuestion != null || readingAttachment) return
         speech.stopSpeaking()
         if (artMode) return paint(text.trim())
-        val question = Msg(true, text.trim(), attachment, audio = audioAttachment)
+        val target = translationTarget.trim().takeIf { translatorMode && it.isNotBlank() }
+        if (translatorMode && target == null) return
+        val question = Msg(true, text.trim(), attachment, audio = audioAttachment, translationTarget = target)
         val model = installedFor(question) ?: return
         messages += question.copy(request = ReplyRequest(ReplyStage.PREPARE))
         attachment = null; audioAttachment = null
@@ -743,12 +770,19 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
             updateRequest(ReplyStage.ATTACHMENT_MISSING)
             return
         }
-        val translation = if (image == null && audio == null) parseTranslationRequest(question.text) else null
+        val translation = if (image == null && audio == null) {
+            question.translationTarget?.let { translationTo(it, question.text) } ?: parseTranslationRequest(question.text)
+        } else null
+        val selected = assistant
+        val directRoute = if (selected.id == "general") {
+            if (translation != null) "translator" else routeFromGeneral(question.text)
+        } else null
+        var responder = PRESETS.firstOrNull { it.id == directRoute } ?: selected
         val doc = if (translation == null) messages.subList(0, index).lastOrNull { it.doc != null } else null
-        val key = conversationKey(model, modelHash, doc?.doc)
         phoneTools.drain()
         val session = chatSession
         generating = true
+        respondingAssistantId = responder.id
         updateRequest(ReplyStage.ANSWERING, model.id)
         status = text(R.string.chat_opening)
         generation = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -763,6 +797,13 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
                 }
             }
             try {
+                if (selected.id == "general" && directRoute == null && image == null && audio == null && doc == null &&
+                    (question.text.length >= 16 || question.text.any { it.isLetter() && Character.UnicodeScript.of(it.code) != Character.UnicodeScript.LATIN })) {
+                    val inferred = inferAssistant(model, modelHash, question.text)
+                    responder = PRESETS.firstOrNull { it.id == inferred } ?: selected
+                    respondingAssistantId = responder.id
+                }
+                val key = conversationKey(model, modelHash, doc?.doc).copy(assistant = responder)
                 val loadedAt = if (translation == null) prepareConversation(model, key, index)
                     else prepareTranslation(model, modelHash)
                 engineReady = true
@@ -778,13 +819,15 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
                 var nextUpdate = 0L
                 var firstChunkAt: Long? = null
                 var firstVisible = true
-                llm.send(prompt, image, audio).collect {
+                val response = if (translation == null) llm.send(prompt, image, audio) else translateParts(translation)
+                response.collect {
                     if (it.isNotEmpty()) out.append(it)
                     val now = SystemClock.elapsedRealtime()
                     if (it.isNotEmpty() && firstChunkAt == null) firstChunkAt = now
                     if (it.isNotEmpty() && now >= nextUpdate) {
                         nextUpdate = now + 65
-                        val reply = cleanGeneratedText(out.toString(), streaming = true)
+                        val cleaned = cleanGeneratedText(out.toString(), streaming = true)
+                        val reply = translation?.normalizeOutput(cleaned) ?: cleaned
                         if (reply.isNotBlank()) {
                             if (firstVisible) {
                                 firstVisible = false
@@ -810,23 +853,25 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
                 documentPrompt?.cancel()
                 status = null
                 generating = false
-                val reply = cleanGeneratedText(out.toString()).trim()
+                val cleaned = cleanGeneratedText(out.toString()).trim()
+                val reply = translation?.normalizeOutput(cleaned) ?: cleaned
                 streaming = null
                 val actions = phoneTools.drain()
                 if (session == chatSession) {
                     if (failure == null && (reply.isNotEmpty() || actions.isNotEmpty())) {
                         messages[index] = question.copy(request = null)
-                        messages += Msg(false, reply, actions = actions)
+                        messages += Msg(false, reply, actions = actions, replyAssistantId = responder.id)
                         persist(id)
                         if (voiceMode) speech.speakStream(reply, final = true) { listenVoice() }
                     } else {
                         conversationFor = null
                         speech.stopSpeaking()
-                        if (reply.isNotEmpty()) messages += Msg(false, reply)
+                        if (reply.isNotEmpty()) messages += Msg(false, reply, replyAssistantId = responder.id)
                         updateRequest(failure ?: ReplyStage.RESPONSE_FAILED)
                         if (voiceMode) voiceMode = false
                     }
                 }
+                respondingAssistantId = null
             }
         }
     }
@@ -864,6 +909,30 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         loadedAt
     }
 
+    private fun translateParts(request: TranslationRequest) = flow {
+        request.parts().forEachIndexed { index, part ->
+            if (index > 0) llm.newConversation(TRANSLATION_INSTRUCTIONS, emptyList(), useTools = false, translation = true)
+            emitAll(llm.send(part.text.modelPrompt()))
+            if (part.separator.isNotEmpty()) emit(part.separator)
+        }
+    }
+
+    private suspend fun inferAssistant(model: AiModel, hash: String?, question: String): String? = enginePreparation.withLock {
+        val memory = ActivityManager.MemoryInfo().also(activityManager::getMemoryInfo)
+        if (activityManager.isLowRamDevice || memory.lowMemory || memory.availMem - memory.threshold < 512L * 1024 * 1024) {
+            return@withLock null
+        }
+        loadModel(model, hash)
+        try {
+            llm.classifyAssistant(question)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            conversationFor = null
+            null
+        }
+    }
+
     private suspend fun prepareConversation(model: AiModel, key: ConversationKey, end: Int, background: Boolean = false): Long =
         enginePreparation.withLock {
             fun stillCurrent() = screen == Screen.CHAT && !painting && activeModel?.id == model.id &&
@@ -871,7 +940,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
             if (background && (generating || !stillCurrent())) return@withLock SystemClock.elapsedRealtime()
             loadModel(model, key.hash, background)
             val loadedAt = SystemClock.elapsedRealtime()
-            if (conversationFor == key || background && !stillCurrent()) return@withLock loadedAt
+            if (conversationFor == key || background && (!stillCurrent() || translatorMode)) return@withLock loadedAt
             val withDocument = key.document != null
             val history = recentModelHistory(messages.take(end).filter { !it.art && it.doc == null }
                 .map { it.copy(image = it.image.takeIf { model.vision }, audio = it.audio.takeIf { model.audio }) }
@@ -983,7 +1052,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         if (visibleSkills.none { it.id == s.id }) return
         if (s.input == SkillInput.ART) { newChat(PRESETS.first()); artMode = true; return }
         newChat(s.asAssistant())
-        draft = s.starter
+        draft = if (s.id == "translate") "" else s.starter
         pendingPhotoPick = s.input == SkillInput.PHOTO
         pendingDocPick = s.input == SkillInput.DOC
         pendingRecord = s.input == SkillInput.AUDIO
@@ -1152,11 +1221,24 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     private fun persist(id: String) {
         val title = chat?.title ?: messages.firstOrNull()?.text.orEmpty().ifBlank { text(R.string.image) }.take(48)
         val saved = Chat(id, assistant.id, title, System.currentTimeMillis(), messages.toList())
-        store.save(saved)
+        chatSaveFailed = try {
+            store.save(saved)
+            false
+        } catch (_: IOException) {
+            true
+        } catch (_: SecurityException) {
+            true
+        }
         chat = saved
         chats = listOf(saved) + chats.filterNot { it.id == id }
-        rememberPendingChat()
+        if (chatSaveFailed) unsavedChatIds.add(id)
+        else {
+            unsavedChatIds.remove(id)
+            rememberPendingChat()
+        }
     }
+
+    fun saveChatAgain() { chat?.id?.let(::persist) }
 
     private fun rememberPendingChat() {
         store.prefs.edit().putString("pending_chat", chat?.id?.takeIf { pendingQuestion != null }).apply()

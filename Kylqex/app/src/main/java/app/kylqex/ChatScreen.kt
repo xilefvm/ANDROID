@@ -75,6 +75,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -168,6 +169,10 @@ fun ChatScreen(vm: AppViewModel) {
 
     Column(Modifier.fillMaxSize().statusBarsPadding().imePadding().navigationBarsPadding()) {
         TopBar(vm) { withMic(vm::startVoice) }
+        if (vm.chatSaveFailed) Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).panel().padding(10.dp)) {
+            Text(ui(R.string.chat_save_failed), color = MaterialTheme.colorScheme.error)
+            TextButton(onClick = vm::saveChatAgain) { Text(ui(R.string.chat_save_again)) }
+        }
 
         Box(Modifier.weight(1f)) {
             if (count == 0) Welcome(vm) { starter ->
@@ -182,7 +187,8 @@ fun ChatScreen(vm: AppViewModel) {
                 }
                 if (hasLiveReply) item(contentType = "live") {
                     val s = vm.streaming
-                    if (s.isNullOrEmpty()) Thinking(vm.status ?: ui(R.string.chat_writing)) else Message(vm, Msg(false, s), live = true, runCard = runCard)
+                    if (s.isNullOrEmpty()) Thinking(vm.status ?: ui(R.string.chat_writing))
+                    else Message(vm, Msg(false, s, replyAssistantId = vm.respondingAssistantId), live = true, runCard = runCard)
                 }
                 if (vm.showReplyControls) item(key = "reply-controls", contentType = "reply-controls") { ReplyControls(vm) }
             }
@@ -196,6 +202,14 @@ fun ChatScreen(vm: AppViewModel) {
 
         if (!vm.showReplyControls && !vm.generating && !vm.draftCanSend) DraftModelSetup(vm)
         if (vm.canCompose || vm.generating) {
+            if (vm.translatorMode) OutlinedTextField(
+                vm.translationTarget, vm::changeTranslationTarget,
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                label = { Text(ui(R.string.translation_target)) },
+                placeholder = { Text(ui(R.string.translation_target_hint)) },
+                singleLine = true,
+                enabled = !vm.generating && !vm.showReplyControls,
+            )
             Attachments(vm)
             Composer(vm, input, { input = it }, ::submit, focus,
                 onDoc = { pickDoc.launch(DOC_MIME_TYPES) },
@@ -221,7 +235,7 @@ private fun TopBar(vm: AppViewModel, onVoice: () -> Unit) =
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 Icon(Icons.Outlined.ExpandMore, null, Modifier.size(19.dp), tint = Muted)
             }
-            IconButton(onClick = onVoice, enabled = vm.activeModel != null && !vm.generating && !vm.showReplyControls) {
+            IconButton(onClick = onVoice, enabled = !vm.translatorMode && vm.activeModel != null && !vm.generating && !vm.showReplyControls) {
                 Icon(Icons.Outlined.GraphicEq, ui(R.string.voice_chat))
             }
             IconButton(onClick = { vm.newChat(PRESETS.first()) }) { Icon(Icons.Outlined.Add, ui(R.string.new_chat)) }
@@ -259,7 +273,7 @@ private fun Welcome(vm: AppViewModel, onStarter: (String) -> Unit) = Column(
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth(0.82f).padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Text(when {
                 !vm.canCompose -> ui(R.string.chat_install_title)
-                isSkill -> vm.currentAssistant.displayName()
+                isSkill || vm.translatorMode -> vm.currentAssistant.displayName()
                 else -> ui(R.string.welcome_question)
             },
                 style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
@@ -267,7 +281,7 @@ private fun Welcome(vm: AppViewModel, onStarter: (String) -> Unit) = Column(
         }
     }
     Spacer(Modifier.height(16.dp))
-    if (!isSkill && vm.canCompose) {
+    if (!isSkill && !vm.translatorMode && vm.canCompose) {
         val starters = listOf(
             Triple(Icons.Outlined.Lightbulb, R.string.chat_example_explain, R.string.chat_starter_explain),
             Triple(Icons.Outlined.EditNote, R.string.chat_example_write, R.string.chat_starter_write),
@@ -350,7 +364,11 @@ private fun ReplyControls(vm: AppViewModel) {
     }
     Column(Modifier.fillMaxWidth().panel(color = MaterialTheme.colorScheme.primaryContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(ui(if (installing) R.string.chat_preparing_device else R.string.chat_question_saved),
+        Text(ui(when {
+            installing -> R.string.chat_preparing_device
+            vm.chatSaveFailed -> R.string.chat_question_pending
+            else -> R.string.chat_question_saved
+        }),
             style = MaterialTheme.typography.titleMedium)
         if (hint != null) Text(hint, color = Muted, style = MaterialTheme.typography.bodyMedium)
         if (installing) {
@@ -420,7 +438,8 @@ private fun Message(vm: AppViewModel, m: Msg, last: Boolean = false, live: Boole
         else -> Column(Modifier.fillMaxWidth()) {
             Row(Modifier.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 KylqexCore(26.dp)
-                Text(if (live) ui(R.string.chat_writing) else vm.currentAssistant.displayName(), Modifier.padding(start = 7.dp),
+                val responder = m.replyAssistantId?.let(vm::assistantFor) ?: vm.currentAssistant
+                Text(responder.displayName(), Modifier.padding(start = 7.dp),
                     color = Moon, style = MaterialTheme.typography.labelMedium)
             }
             if (live) Text(m.text, style = MaterialTheme.typography.bodyLarge)
@@ -555,7 +574,7 @@ private fun Composer(
 ) {
     val locked = vm.showReplyControls || vm.readingAttachment
     var menu by remember { mutableStateOf(false) }
-    Box {
+    if (!vm.translatorMode) Box {
         IconButton(onClick = { menu = true }, enabled = !locked && !vm.generating) { Icon(Icons.Outlined.Add, ui(R.string.attach)) }
         DropdownMenu(menu, onDismissRequest = { menu = false }, containerColor = Raised, shape = RoundedCornerShape(20.dp)) {
             DropdownMenuItem(text = { Text(ui(R.string.attach_document)) }, leadingIcon = { Icon(Icons.Outlined.Description, null) },
@@ -574,6 +593,7 @@ private fun Composer(
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = Ink), cursorBrush = SolidColor(Amber),
         decorationBox = { inner ->
             if (input.isEmpty()) Text(when {
+                vm.translatorMode -> ui(R.string.translation_source)
                 vm.artMode -> ui(R.string.describe_image)
                 vm.speech.listening -> ui(R.string.listening)
                 vm.audioAttachment != null -> ui(R.string.ask_audio)
@@ -588,7 +608,8 @@ private fun Composer(
     val lit = vm.generating || canSend || vm.speech.listening
     Box(
         Modifier.size(48.dp).clip(CircleShape).background(if (lit) Glow else SolidColor(Surface))
-            .clickable(enabled = vm.generating || !locked && (!canSend || vm.draftCanSend), role = Role.Button,
+            .clickable(enabled = vm.generating || !locked && (!canSend || vm.draftCanSend &&
+                (!vm.translatorMode || vm.translationTarget.isNotBlank())), role = Role.Button,
                 onClickLabel = if (vm.generating) ui(R.string.stop_generation) else null) {
                 when {
                     vm.generating -> vm.stop()
