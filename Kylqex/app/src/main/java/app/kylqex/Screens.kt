@@ -93,13 +93,25 @@ fun Chip(text: String, on: Boolean = false, color: Color = Muted, onClick: (() -
         .padding(horizontal = 13.dp, vertical = if (onClick != null) 12.dp else 7.dp),
 )
 
-private enum class CapFilter(val label: Int, val test: (AiModel) -> Boolean) {
-    ALL(R.string.filter_all, { true }),
-    VISION(R.string.filter_vision, { it.vision }),
-    AUDIO(R.string.filter_audio, { it.audio }),
-    PHONE(R.string.filter_phone, { it.tools }),
-    THINK(R.string.filter_think, { it.thinking }),
-    LIGHT(R.string.filter_light, { it.bytes < 1e9 }),
+/** Filtros de la pestaña «Todos»: capacidades, tareas, tamaño y si el modelo va fluido en este móvil. */
+private enum class CapFilter(val label: Int, val test: (AiModel, ramGb: Double) -> Boolean) {
+    ALL(R.string.filter_all, { _, _ -> true }),
+    VISION(R.string.filter_vision, { m, _ -> m.vision }),
+    AUDIO(R.string.filter_audio, { m, _ -> m.audio }),
+    PHONE(R.string.filter_phone, { m, _ -> m.tools }),
+    THINK(R.string.filter_think, { m, _ -> m.thinking }),
+    FLUID(R.string.filter_fluid, { m, ram -> fit(m, ram) == Fit.SMOOTH }),
+    LIGHT(R.string.filter_light, { m, _ -> m.bytes < 1_000_000_000 }),
+    MEDIUM(R.string.filter_medium, { m, _ -> m.bytes in 1_000_000_000..3_000_000_000 }),
+    LARGE(R.string.filter_large, { m, _ -> m.bytes > 3_000_000_000 }),
+    CODE(R.string.filter_code, { m, _ -> m.isCoding() }),
+    TRANSLATE(R.string.filter_translate, { m, _ -> m.hasTag("Traduc") }),
+    WRITE(R.string.filter_write, { m, _ -> m.hasTag("Redactar") }),
+    SUMMARY(R.string.filter_summary, { m, _ -> m.hasTag("Resumir") }),
+    DOCS(R.string.filter_docs, { m, _ -> m.hasTag("documentos") }),
+    TRANSCRIBE(R.string.filter_transcribe, { m, _ -> m.hasTag("Transcribe") }),
+    HEALTH(R.string.filter_health, { m, _ -> m.hasTag("Salud") }),
+    JAPANESE(R.string.filter_japanese, { m, _ -> m.hasTag("Japonés") }),
 }
 private enum class ModelTab(val label: Int) {
     START(R.string.models_start), ALL(R.string.models_browse), INSTALLED(R.string.filter_installed)
@@ -175,9 +187,10 @@ fun ModelsScreen(vm: AppViewModel) = Column(Modifier.fillMaxSize()) {
         ModelTab.START -> listOfNotNull(
             alternatives.filter { it.vision }.minByOrNull { it.bytes },
             alternatives.filter { it.audio }.minByOrNull { it.bytes },
+            alternatives.filter { it.isCoding() }.minByOrNull { it.bytes },
             alternatives.filter { !it.vision && !it.audio && it.tier > (starter?.tier ?: 0) }.minByOrNull { it.bytes },
         ).distinctBy { it.id }
-        ModelTab.ALL -> visible.filter(filter.test)
+        ModelTab.ALL -> visible.filter { filter.test(it, vm.ramGb) }
         ModelTab.INSTALLED -> vm.installedModels
     }
     val showArt = vm.artSupported && (tab == ModelTab.ALL && filter == CapFilter.ALL || tab == ModelTab.INSTALLED && vm.artInstalled)

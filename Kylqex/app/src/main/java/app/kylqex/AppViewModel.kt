@@ -55,6 +55,9 @@ private data class ConversationKey(
     val profile: Profile, val document: String?,
 )
 
+/** Tiempo máximo hasta la primera palabra antes de cambiar automáticamente a otro modelo instalado. */
+private const val FIRST_TOKEN_LIMIT_MS = 45_000L
+
 class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     fun text(id: Int, vararg args: Any): String {
         val context = AppLanguage.localizedContext(app)
@@ -775,13 +778,18 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         chat?.id?.let(::persist)
     }
 
-    private fun answerPending(model: AiModel) {
+    /**
+     * Responde a la pregunta pendiente con [model]. Si falla o tarda demasiado en empezar, prueba con otro modelo
+     * instalado ([fallbackModel]); [tried] son los ya probados y [switchedFrom] el que se ha sustituido.
+     */
+    private fun answerPending(model: AiModel, tried: Set<String> = emptySet(), switchedFrom: AiModel? = null) {
         if (generating) return
         val question = pendingQuestion ?: return
         if (!usable(model) || !model.supports(question)) return
         val id = chat?.id ?: return
         val index = messages.lastQuestionIndex()
-        if (activeModelId != model.id) selectModel(model)
+        // Un cambio automático no cambia el modelo por defecto del usuario.
+        if (switchedFrom == null && activeModelId != model.id) selectModel(model)
         val modelHash = downloads.installedSha(model)
         val image = question.image?.takeIf { File(it).isFile }
         val audio = question.audio?.takeIf { File(it).isFile }
@@ -803,13 +811,16 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         generating = true
         respondingAssistantId = responder.id
         updateRequest(ReplyStage.ANSWERING, model.id)
-        status = text(R.string.chat_opening)
+        status = switchedFrom?.let { text(R.string.switching_model, model.name, it.name) } ?: text(R.string.chat_opening)
         generation = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
             val out = StringBuilder()
             val began = SystemClock.elapsedRealtime()
             val warm = llm.loadedPath == downloads.file(model).path && loadedModelHash == modelHash
             var failure: ReplyStage? = null
             var engineReady = false
+            var firstChunkAt: Long? = null
+            var slow = false
+            var watchdog: Job? = null
             val documentPrompt = doc?.let { document ->
                 async(Dispatchers.IO) {
                     runCatching { docPrompt(document.text, retrieve(question.text, docChunks(document.doc!!)), question.text) }
@@ -842,8 +853,15 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
                 val requestAt = SystemClock.elapsedRealtime()
                 streaming = ""
                 var nextUpdate = 0L
-                var firstChunkAt: Long? = null
                 var firstVisible = true
+                // Si el modelo no empieza a escribir a tiempo, se corta y el router prueba otro.
+                watchdog = launch {
+                    delay(FIRST_TOKEN_LIMIT_MS)
+                    if (firstChunkAt == null) {
+                        slow = true
+                        try { llm.stop() } catch (_: Exception) { /* el flujo termina igualmente */ }
+                    }
+                }
                 val response = if (translation == null) llm.send(prompt, image, audio) else translateParts(translation)
                 response.collect {
                     if (it.isNotEmpty()) out.append(it)
@@ -882,6 +900,19 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
                 val reply = translation?.normalizeOutput(cleaned) ?: cleaned
                 streaming = null
                 val actions = phoneTools.drain()
+                watchdog?.cancel()
+                if (slow && reply.isEmpty() && failure == null) failure = ReplyStage.RESPONSE_FAILED
+                // Solo se cambia de modelo si aún no se ha mostrado nada de la respuesta.
+                val next = if (session == chatSession && reply.isEmpty() && actions.isEmpty() &&
+                    (failure == ReplyStage.RESPONSE_FAILED || failure == ReplyStage.MODEL_FAILED)) {
+                    fallbackModel(model, installedModels.filter { it.supports(question) }, tried + model.id)
+                } else null
+                if (next != null) {
+                    conversationFor = null
+                    respondingAssistantId = null
+                    answerPending(next, tried + model.id, switchedFrom = model)
+                    return@launch
+                }
                 if (session == chatSession) {
                     if (failure == null && (reply.isNotEmpty() || actions.isNotEmpty())) {
                         messages[index] = question.copy(request = null)

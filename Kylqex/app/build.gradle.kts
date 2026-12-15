@@ -14,9 +14,11 @@ android {
         applicationId = "app.kylqex"
         minSdk = 29
         targetSdk = 37
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = 5
+        versionName = "1.4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Solo ARM64: el teléfono objetivo lo es y las bibliotecas de x86_64 y ARMv7 pesan unos 30 MB.
+        ndk { abiFilters += listOf("arm64-v8a") }
     }
 
     // Las credenciales y la clave privada se guardan fuera del control de versiones.
@@ -36,6 +38,7 @@ android {
         debug {
             // Cobertura de los tests unitarios (informe JaCoCo: createDebugUnitTestCoverageReport).
             enableUnitTestCoverage = true
+            enableAndroidTestCoverage = true
             // Mismo firmado que la release (si existe keystore.properties): se puede instalar encima sin borrar datos.
             signingConfig = signingConfigs.findByName("release")
         }

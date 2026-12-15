@@ -43,6 +43,10 @@ data class AiModel(
     val url get() = if (host == HF) "$HF/$repo/resolve/main/$file?download=true" else "$host/models/$repo/resolve/master/$file"
     val mirrorUrls get() = mirrors.map { "$it/models/$repo/resolve/master/$file" }
     val sizeLabel get() = "%.1f GB".format(bytes / 1e9)
+    /** Pensado para programar: el catálogo lo marca con la etiqueta 💻 Programar. */
+    fun isCoding() = hasTag("Programar")
+    /** Alguna etiqueta del catálogo contiene [word] (las etiquetas llevan emoji y están en español). */
+    fun hasTag(word: String) = tags.any { word in it }
 
 }
 
@@ -165,3 +169,11 @@ val PRESETS = listOf(
     Assistant("prompter", "🧪", "Experto en prompts", "Eres un experto en escribir prompts. Cuando te den un prompt, devuelve primero una versión mejorada usando la estructura Rol, Tarea, Contexto, Formato, Tono y Límites. Después explica en 3 viñetas, con palabras muy sencillas, qué cambiaste y por qué."),
     Assistant("coach", "🏃", "Coach", "Eres un coach de hábitos, productividad y bienestar. Das consejos prácticos, concretos y motivadores. No das diagnósticos médicos."),
 )
+
+/**
+ * Modelo de respaldo cuando [current] falla o tarda demasiado: el instalado más parecido en nivel,
+ * prefiriendo el más ligero, y sin repetir los ya probados en esta respuesta. null si no queda ninguno.
+ */
+internal fun fallbackModel(current: AiModel, candidates: List<AiModel>, tried: Set<String>): AiModel? =
+    candidates.filter { it.id != current.id && it.id !in tried }
+        .minWithOrNull(compareBy<AiModel> { kotlin.math.abs(it.tier - current.tier) }.thenBy { it.bytes })

@@ -68,6 +68,17 @@
     <string name="filter_audio">"🎙️ Àudio"</string>
     <string name="filter_phone">"📞 Accions del mòbil"</string>
     <string name="filter_think">"🧠 Raonament"</string>
+    <string name="filter_code">"💻 Programen"</string>
+    <string name="filter_japanese">"🇯🇵 Japonès"</string>
+    <string name="filter_health">"🩺 Salut"</string>
+    <string name="filter_transcribe">"🎙️ Transcriuen"</string>
+    <string name="filter_docs">"📄 Llegeixen documents"</string>
+    <string name="filter_summary">"📝 Resumeixen"</string>
+    <string name="filter_write">"✍️ Redacten"</string>
+    <string name="filter_translate">"🌍 Tradueixen"</string>
+    <string name="filter_large">"📦 Més de 3 GB"</string>
+    <string name="filter_medium">"📦 D’1 a 3 GB"</string>
+    <string name="filter_fluid">"✅ Fluids al teu mòbil"</string>
     <string name="filter_light">"⚡ Menys d’1 GB"</string>
     <string name="mic_denied">"Cal accés al micròfon per escoltar-te"</string>
     <string name="thinking">"S’està pensant…"</string>
@@ -83,6 +94,7 @@
     <string name="copied">"Copiat"</string>
     <string name="share">"Comparteix"</string>
     <string name="retry_answer">"Repeteix la resposta"</string>
+    <string name="switching_model">"Canviant a %1$s perquè %2$s no respon bé."</string>
     <string name="remove_audio">"Treu l’àudio"</string>
     <string name="remove_photo">"Treu la foto"</string>
     <string name="voice_ready">"Nota de veu preparada"</string>

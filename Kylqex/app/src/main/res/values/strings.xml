@@ -68,6 +68,17 @@
     <string name="filter_audio">"🎙️ Oyen audio"</string>
     <string name="filter_phone">"📞 Usan el móvil"</string>
     <string name="filter_think">"🧠 Razonan"</string>
+    <string name="filter_code">"💻 Programan"</string>
+    <string name="filter_japanese">"🇯🇵 Japonés"</string>
+    <string name="filter_health">"🩺 Salud"</string>
+    <string name="filter_transcribe">"🎙️ Transcriben"</string>
+    <string name="filter_docs">"📄 Leen documentos"</string>
+    <string name="filter_summary">"📝 Resumen"</string>
+    <string name="filter_write">"✍️ Redactan"</string>
+    <string name="filter_translate">"🌍 Traducen"</string>
+    <string name="filter_large">"📦 Más de 3 GB"</string>
+    <string name="filter_medium">"📦 De 1 a 3 GB"</string>
+    <string name="filter_fluid">"✅ Fluidos en tu móvil"</string>
     <string name="filter_light">"⚡ Menos de 1 GB"</string>
     <string name="mic_denied">"Sin permiso de micrófono no puedo escucharte"</string>
     <string name="thinking">"Pensando…"</string>
@@ -83,6 +94,7 @@
     <string name="copied">"Copiado"</string>
     <string name="share">"Compartir"</string>
     <string name="retry_answer">"Repetir respuesta"</string>
+    <string name="switching_model">"Cambiando a %1$s porque %2$s no responde bien."</string>
     <string name="remove_audio">"Quitar audio"</string>
     <string name="remove_photo">"Quitar foto"</string>
     <string name="voice_ready">"Nota de voz lista"</string>
