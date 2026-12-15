@@ -20,16 +20,22 @@ La conexión a Internet se usa para consultar el catálogo, descargar modelos y 
 
 ## Compilar y probar
 
-En Windows, desde la raíz del proyecto:
+Desde la carpeta `Kylqex/`:
+
+En Windows:
 
 ```powershell
 .\gradlew.bat :app:testDebugUnitTest :app:assembleDebug
 ```
 
-En macOS o Linux, ejecuta `bash ./gradlew :app:testDebugUnitTest :app:assembleDebug`.
+En macOS o Linux:
+
+```bash
+./gradlew :app:testDebugUnitTest :app:assembleDebug
+```
 
 El APK de depuración se genera en `app/build/outputs/apk/debug/app-debug.apk`. Las versiones de distribución usan el paquete `app.kylqex` y el certificado **Felix VM**. Consulta la [guía de publicación](docs/publicar-actualizaciones.md) para compilar y verificar un APK firmado.
 
 ## Repositorio y licencias
 
-El repositorio de destino es [xilefvm/ANDROID](https://github.com/xilefvm/ANDROID). El código se distribuye bajo la [licencia MIT](LICENSE) y la tipografía Bricolage Grotesque bajo la [SIL Open Font License 1.1](app/src/main/assets/licenses/BricolageGrotesque-OFL.txt). Cada modelo descargable conserva la licencia de su editor.
+Este proyecto forma parte del repositorio [xilefvm/ANDROID](https://github.com/xilefvm/ANDROID). El código se distribuye bajo la [licencia MIT](../LICENSE) y la tipografía Bricolage Grotesque bajo la [SIL Open Font License 1.1](app/src/main/assets/licenses/BricolageGrotesque-OFL.txt). Cada modelo descargable conserva la licencia de su editor.

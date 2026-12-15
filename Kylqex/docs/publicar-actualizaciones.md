@@ -2,6 +2,8 @@
 
 El paquete Android es `app.kylqex`. Android comprueba el certificado de firma y el código de versión antes de actualizar la app. Conserva una copia privada de la clave de **Felix VM** y de su configuración.
 
+Los comandos se ejecutan desde la carpeta `Kylqex/`.
+
 1. Aumenta `versionCode` en `app/build.gradle.kts`.
 2. Configura `keystore.properties` con `storeFile`, `storeType`, `storePassword`, `keyAlias` y `keyPassword`. Usa barras `/` en la ruta de Windows.
 3. Compila el APK y comprueba su certificado con `apksigner` de Android SDK Build Tools.
