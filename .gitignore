@@ -1,42 +1,35 @@
-# Gradle, Android Studio y compilaciones nativas
+# Gradle files
 .gradle/
-.kotlin/
 build/
-.idea/
-*.iml
-misc.xml
-deploymentTargetDropDown.xml
-render.experimental.xml
+.kotlin/
+
+# Local configuration file (sdk path, etc)
+local.properties
+
+# Log/OS Files
+*.log
+
+# Android Studio generated files and folders
 captures/
 .externalNativeBuild/
 .cxx/
-local.properties
+*.aab
+*.apk
+output-metadata.json
 
-# Firma, configuración privada y credenciales
-keystore.properties
-*signing.properties
+# IntelliJ
+*.iml
+.idea/
+misc.xml
+deploymentTargetDropDown.xml
+render.experimental.xml
+
+# Keystore files
 *.jks
 *.keystore
-*.p12
-*.pfx
-*.key
-*.pem
-google-services.json
-.env
-.env.*
-/.aws/
-/.agents/
 
-# Artefactos, modelos, diagnósticos y archivos del sistema
-*.apk
-*.aab
-*.apks
-*.idsig
-output-metadata.json
-*.litertlm
-*.gguf
+# Google Services (e.g. APIs or Firebase)
+google-services.json
+
+# Android Profiling
 *.hprof
-*.log
-.DS_Store
-Thumbs.db
-/.codex/
