@@ -86,7 +86,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "69b35f01759eed765641ab4af589bbe98131fd2825662a086d9037409b8c1295",
-        "downloads": 81481
+        "downloads": 78014
     },
     {
         "id": "lc-DeepSeek-R1-Distill-Qwen-7B",
@@ -852,7 +852,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "7764d4deb53800578307be33039476b38a6c370fff71bedb3c0552563e23ab02",
-        "downloads": 22404
+        "downloads": 20841
     },
     {
         "id": "lc-Phi-4-mini-reasoning",
@@ -1348,6 +1348,9 @@
         ],
         "about": "Para describir fotos y responder preguntas sobre lo que se ve.",
         "tier": 3,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
         "sha256": "d3fe1ebdecf0c0c317bb3044d8df3db90b491957f538f251a5eb436513f5153e",
         "downloads": 25387
     },
@@ -1697,7 +1700,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "c4a9b7289365ab80fe599b844b77ad253eb3c53fb0e5d963d699146a6f01255e",
-        "downloads": 238282
+        "downloads": 239948
     },
     {
         "id": "qwen3-0.6b",
