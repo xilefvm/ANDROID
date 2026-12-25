@@ -14,7 +14,7 @@
         "tier": 3,
         "host": "https://www.modelscope.ai",
         "sha256": "431ed20101a5e0aa3be7c1a7915ce4bbe7601737e615ca0453fe0145ffa92b28",
-        "downloads": 16
+        "downloads": 17
     },
     {
         "id": "gemma4-e2b",
@@ -39,7 +39,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "3bbd6af6e175fec302cf1a0ebbbf13a0dd15a446215e20abec980042d9f27415",
-        "downloads": 2173523
+        "downloads": 2193882
     },
     {
         "id": "gemma4-e4b",
@@ -66,7 +66,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "5fe10535721076d52470ace26f54952b1648fbbaf5e56f707e5432a74dc5bd1d",
-        "downloads": 976013
+        "downloads": 911330
     },
     {
         "id": "lc-DeepSeek-R1-Distill-Qwen-1.5B",
@@ -86,7 +86,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "69b35f01759eed765641ab4af589bbe98131fd2825662a086d9037409b8c1295",
-        "downloads": 60362
+        "downloads": 57512
     },
     {
         "id": "lc-DeepSeek-R1-Distill-Qwen-7B",
@@ -106,7 +106,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "095880100e5af6261beab2f5d0ac8b79b48417714c862b0295e62f5da7a914ec",
-        "downloads": 2670
+        "downloads": 3048
     },
     {
         "id": "lc-Falcon-H1-0.5B-Instruct",
@@ -241,7 +241,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "6ab8028669a549823fca784a622f980c36bd4414242af86ee96409344f597e26",
-        "downloads": 529
+        "downloads": 558
     },
     {
         "id": "lc-InternVL3-2B",
@@ -261,7 +261,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "5302075056b91b0d6e1c43faff9006dea658a3458ab763ae7fa25d5b2dc59523",
-        "downloads": 540
+        "downloads": 588
     },
     {
         "id": "lc-InternVL3_5-1B",
@@ -282,7 +282,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "f861075ddc32895ae9e3f395889e0eba25ab99afd3a9596041ca3d1737cbd689",
-        "downloads": 4809
+        "downloads": 4789
     },
     {
         "id": "lc-InternVL3_5-2B",
@@ -302,7 +302,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "1d36c24cd4e8380cf1655ba5d873f36575552e00e4e2a44312b6034a5573a182",
-        "downloads": 501
+        "downloads": 554
     },
     {
         "id": "lc-InternVL3_5-4B",
@@ -322,7 +322,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "c003add636b99b83208221d297ad056e950148af582a6741b151a1f53f14f413",
-        "downloads": 308
+        "downloads": 365
     },
     {
         "id": "lc-LFM2-2.6B",
@@ -419,7 +419,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "d9dd8077bb4777bcd28e9ddeb5e68828eb5b88b13d479aa45ecc3da5324f6a82",
-        "downloads": 215
+        "downloads": 304
     },
     {
         "id": "lc-LFM2.5-1.2B-Thinking",
@@ -517,7 +517,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "c3bdb87ac05b8b69db4b79c10a4eb1f953c7f34e24fba67e0e09e7b57d95f2ca",
-        "downloads": 583
+        "downloads": 667
     },
     {
         "id": "lc-LFM2.5-Audio-1.5B-JP",
@@ -538,7 +538,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "025acd9f229c742f3168570f203a43a2099d3be5126e2c44b50650cd5de84837",
-        "downloads": 436
+        "downloads": 547
     },
     {
         "id": "lc-LFM3-1.7B-LiteRT",
@@ -579,7 +579,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "eec294d30ddd12aa3506de19b373c295d67898ff14d99cd37b3c6771b75385b6",
-        "downloads": 2457
+        "downloads": 2660
     },
     {
         "id": "lc-LFM3-Omni-2B-LiteRT",
@@ -640,7 +640,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "2e01bdbef438c1a57da21cfc9c040b271b563c0f77b8b7d1907a6154f962d0f1",
-        "downloads": 4830
+        "downloads": 5072
     },
     {
         "id": "lc-Ministral-3-3B-Reasoning-2512",
@@ -660,7 +660,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "344b9f7d74c0036f0ed4081a4ee310bfcd3f4daa71bfd25340c06b589d3ebbc4",
-        "downloads": 586
+        "downloads": 627
     },
     {
         "id": "lc-Ministral-3-8B-Instruct-2512",
@@ -701,6 +701,25 @@
         "downloads": 1392
     },
     {
+        "id": "lc-NVIDIA-Nemotron-3.5-Lightning-30B-A3B",
+        "name": "NVIDIA-Nemotron-3.5-Lightning-30B-A3B",
+        "repo": "litert-community/NVIDIA-Nemotron-3.5-Lightning-30B-A3B",
+        "file": "nemotron35_lightning_30b_a3b_mixed_int4_ekv4096.litertlm",
+        "bytes": 20625860800,
+        "minRamGb": 34.20137728000001,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 3,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "55d8896bf94aa0cdb127db541d6493369a4fabca0da255e3665efec126cbbdf7",
+        "downloads": 9
+    },
+    {
         "id": "lc-NVIDIA-Nemotron-Nano-9B-v2",
         "name": "NVIDIA-Nemotron-Nano-9B-v2",
         "repo": "litert-community/NVIDIA-Nemotron-Nano-9B-v2",
@@ -736,7 +755,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "3045a02a7814e56580d8b9f10da8e62d2cd00d068915469804016c83f6a365da",
-        "downloads": 661
+        "downloads": 877
     },
     {
         "id": "lc-Nemotron-3-Nano-4B",
@@ -774,7 +793,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "31f75ebd57efc1395588afa2ff7560ddaec2518156ae0f034e6740b45432aea1",
-        "downloads": 244
+        "downloads": 429
     },
     {
         "id": "lc-Nemotron-Labs-Cascade-3-30B-A3B",
@@ -793,7 +812,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "b1807c7ac3d5bc2c21236ae3fe08489cfa6cae1baa1dd1bccf75b49dae46d809",
-        "downloads": 160
+        "downloads": 254
     },
     {
         "id": "lc-OLMo-2-1B-Instruct",
@@ -813,7 +832,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "625bacab866b2802524d758cfa16533d47d7a573b81b72087f257b88bff4e17f",
-        "downloads": 1186
+        "downloads": 1213
     },
     {
         "id": "lc-Olmo-3-7B-Think",
@@ -871,7 +890,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "7764d4deb53800578307be33039476b38a6c370fff71bedb3c0552563e23ab02",
-        "downloads": 23111
+        "downloads": 23306
     },
     {
         "id": "lc-Phi-4-mini-reasoning",
@@ -891,7 +910,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "a622b76c3f80a1d58ec91a3f006acc490fde073850133817d77daba94f2f14d2",
-        "downloads": 1758
+        "downloads": 2743
     },
     {
         "id": "lc-Qwen2-0.5B-Instruct",
@@ -910,7 +929,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "0f01cc004b8eb62b92ba6be85ed05a248ba0d2f78af94c4949b313eccfb4c157",
-        "downloads": 1028
+        "downloads": 1102
     },
     {
         "id": "lc-Qwen2-1.5B-Instruct",
@@ -929,7 +948,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "f0009d992f962157ee7164e7bf93d16229992fbb4ffe4ee055d0da47f189ad62",
-        "downloads": 391
+        "downloads": 406
     },
     {
         "id": "lc-Qwen2.5-Coder-1.5B-Instruct",
@@ -967,7 +986,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "78d23da074383f52f852b945b8090870e6c9dded02a842f535ee3ccb9e2874f3",
-        "downloads": 3130
+        "downloads": 3137
     },
     {
         "id": "lc-Qwen3-0.6B-int4",
@@ -986,7 +1005,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "2df6821ec12702dafd33915e7a1a1adc7c4b053f3672fd9555dfaf3a114c4139",
-        "downloads": 9483
+        "downloads": 9689
     },
     {
         "id": "lc-Qwen3-1.7B",
@@ -1005,7 +1024,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "e40599625f3e446d6522674586a40566d6a3a117af608f6e9ea46ac86d326461",
-        "downloads": 24184
+        "downloads": 24638
     },
     {
         "id": "lc-Qwen3-14B",
@@ -1024,7 +1043,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "71de7d58f1b46a3fcba2f7bb700ebcc3c3715877d9a7028d93dd1bcd89bbe946",
-        "downloads": 3371
+        "downloads": 3416
     },
     {
         "id": "lc-Qwen3-30B-A3B",
@@ -1043,7 +1062,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "2307254abf4ff3afe5d8bf786b41fa28706c91f75a00189a694739e8165141be",
-        "downloads": 655
+        "downloads": 896
     },
     {
         "id": "lc-Qwen3-32B",
@@ -1062,7 +1081,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "fa31185567195efb9531fa07906535f98efaa8ef702867166b56a1d74833d087",
-        "downloads": 318
+        "downloads": 459
     },
     {
         "id": "lc-Qwen3-4B",
@@ -1081,7 +1100,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "4877b236f09c0b519958612afeb3c6fc6575c7ce56080d0d3a5406150e0ff9ce",
-        "downloads": 9118
+        "downloads": 9331
     },
     {
         "id": "lc-Qwen3-4B-Instruct-2507",
@@ -1100,7 +1119,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "9e48b165836256f5344d9d044930607b9c47f6ef34e27f82e96881664f3ba2fd",
-        "downloads": 4832
+        "downloads": 4729
     },
     {
         "id": "lc-Qwen3-4B-Thinking-2507",
@@ -1120,7 +1139,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "b752f3da6cb445e65ff12829319a620f4309f21775a6353e985bb8321551b5b8",
-        "downloads": 5052
+        "downloads": 5113
     },
     {
         "id": "lc-Qwen3-8B",
@@ -1139,7 +1158,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "cb4e6d0de4bbf6656d177812cf0c6a983967dedd17e7f88e84b901c3a9862a42",
-        "downloads": 3857
+        "downloads": 3869
     },
     {
         "id": "lc-Qwen3-ASR-0.6B",
@@ -1159,7 +1178,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "d4444d51f0c08142f57e16097673150f3ea02900a00b29a58a41f6e7578db251",
-        "downloads": 2422
+        "downloads": 2425
     },
     {
         "id": "lc-Qwen3-ASR-1.7B",
@@ -1198,7 +1217,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "e8b89c04d41f565f8b15ae4a2cd23c369f6ae86c46365b33225669a14484af5c",
-        "downloads": 334
+        "downloads": 496
     },
     {
         "id": "lc-Qwen3.5-0.8B",
@@ -1236,7 +1255,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "f6d5d1db8c705ff75ce9032ef853a7c28f7d2ea3d55958ae98b42db5715b5d33",
-        "downloads": 610
+        "downloads": 841
     },
     {
         "id": "lc-Qwen3.5-2B",
@@ -1275,7 +1294,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "76493b2885e5a999c35d39f97138fee2ae4ee4249051699c888da59ef30e0f4e",
-        "downloads": 448
+        "downloads": 554
     },
     {
         "id": "lc-Qwen3.5-4B",
@@ -1332,7 +1351,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "8cf86608d58658bfad9bbe5907f114f6d343250e4f91fe29034cfac9dc55ca22",
-        "downloads": 1266
+        "downloads": 1527
     },
     {
         "id": "lc-Qwen3.8-27B",
@@ -1371,7 +1390,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "d3fe1ebdecf0c0c317bb3044d8df3db90b491957f538f251a5eb436513f5153e",
-        "downloads": 108665
+        "downloads": 117661
     },
     {
         "id": "lc-SmolLM2-135M-Instruct",
@@ -1390,7 +1409,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "ccdc5c85735743f081b7d44ca309cab569f76c0f2f0e8e163449a63721969c37",
-        "downloads": 3802
+        "downloads": 3902
     },
     {
         "id": "lc-SmolLM2-360M-Instruct",
@@ -1409,7 +1428,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "8e2834da211b439751af968ed650febdde5a8cb8d88bc6c1a3059f049caa5c2e",
-        "downloads": 8937
+        "downloads": 9100
     },
     {
         "id": "lc-SmolLM3-3B",
@@ -1428,7 +1447,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "7ff3bf595a29cc8784d0cb6f68325922e70c2e5f3ac2e0050eb6a0bd5290468c",
-        "downloads": 9447
+        "downloads": 9492
     },
     {
         "id": "lc-SmolVLM2-2.2B",
@@ -1448,7 +1467,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "192e2aa412fb741acb040343d5b80b4785a57d5ffca2f085f7a49dd4b5dc72a7",
-        "downloads": 614
+        "downloads": 642
     },
     {
         "id": "lc-SmolVLM2-500M",
@@ -1468,7 +1487,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "7b432bbc0a5c54ba15ecb2f039a7711c1cfb1fe38badec01397a076b5043f74e",
-        "downloads": 2716
+        "downloads": 2669
     },
     {
         "id": "lc-gemma-4-12B-it-litert-lm",
@@ -1487,7 +1506,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "58fd31b778ca2c21c80d634fb34fc5a89d11d563a38dfd3cbf1b40dbf252a8b6",
-        "downloads": 28031
+        "downloads": 28213
     },
     {
         "id": "lc-gemma-4-26B-A4B-it-litert-lm",
@@ -1506,7 +1525,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "458a7fef09df6f761e8319d6114db2993f0d858b5adc536b93bf8b51a597bc7e",
-        "downloads": 24015
+        "downloads": 24481
     },
     {
         "id": "lc-granite-3.0-1b-a400m-instruct",
@@ -1543,7 +1562,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "c8e9a29493f62b7c44461fb36980987c4c1454c75e95f57ba0539a8edc9dce76",
-        "downloads": 13389
+        "downloads": 12956
     },
     {
         "id": "lc-granite-4.0-h-1b",
@@ -1641,6 +1660,25 @@
         "downloads": 1145
     },
     {
+        "id": "lc-granite-4.2-30b",
+        "name": "granite-4.2-30b",
+        "repo": "litert-community/granite-4.2-30b",
+        "file": "granite-4.2-30b_mixed_int4.litertlm",
+        "bytes": 16873160704,
+        "minRamGb": 28.1970571264,
+        "tagline": "Modelo de conversación",
+        "tags": [
+            "💬 Chat"
+        ],
+        "about": "Para preguntas rápidas, definiciones y textos cortos.",
+        "tier": 4,
+        "mirrors": [
+            "https://www.modelscope.cn"
+        ],
+        "sha256": "af93b670be135d220373542999d1d1cdeb94d8f086d62d60486cb13cf4ba9258",
+        "downloads": 7
+    },
+    {
         "id": "lc-granite-4.2-3b",
         "name": "granite-4.2-3b",
         "repo": "litert-community/granite-4.2-3b",
@@ -1676,7 +1714,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "5c2802cf05ff84576aa9c1ac17ce7bcb6df2a10b1f7a36023b46123c25e44f27",
-        "downloads": 566
+        "downloads": 1528
     },
     {
         "id": "lc-granite-docling-258M",
@@ -1716,7 +1754,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "9f4d3dae0cb7b7d5abfdf0fc1ac9840ab01b546ad6c39e85a1011eee8ce5fe50",
-        "downloads": 518
+        "downloads": 761
     },
     {
         "id": "qwen2.5-1.5b",
@@ -1738,7 +1776,7 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "c4a9b7289365ab80fe599b844b77ad253eb3c53fb0e5d963d699146a6f01255e",
-        "downloads": 239650
+        "downloads": 242504
     },
     {
         "id": "qwen3-0.6b",
@@ -1758,6 +1796,6 @@
             "https://www.modelscope.cn"
         ],
         "sha256": "c5f39b4191926786c3e6668b62af4d6eb15248dfc7a5348252a9b406f33f2108",
-        "downloads": 77082
+        "downloads": 77442
     }
 ]
